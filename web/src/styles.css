@@ -1,0 +1,54 @@
+@import 'tailwindcss';
+
+/* Parchment palette, light only. Every colour is a token: a dark palette only redefines :root. */
+:root {
+  --background: #f4ecd8;
+  --foreground: #3b2a1a;
+  --card: #fbf6e9;
+  --muted: #efe3c6;
+  --muted-foreground: #6b5a44;
+  --accent: #ead9b0;
+  --primary: #7a1414;
+  --primary-foreground: #fbf6e9;
+  --destructive: #8f1d1d;
+  --border: #cdb990;
+  --input: #a08a5c;
+  --ring: #7a1414;
+  --rule: #8b1e1e;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-rule: var(--rule);
+  --font-display: Georgia, 'Times New Roman', serif;
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-display;
+    font-variant: small-caps;
+    letter-spacing: 0.02em;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ring;
+  }
+}
