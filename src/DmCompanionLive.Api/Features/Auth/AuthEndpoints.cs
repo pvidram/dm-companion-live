@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using DmCompanionLive.Api.Auth;
 using DmCompanionLive.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.Google;
@@ -14,10 +15,13 @@ public static class AuthEndpoints
 
     public sealed record MeResponse(Guid Id, string DisplayName);
 
+    public sealed record AntiforgeryTokenResponse(string Token);
+
     public static IEndpointRouteBuilder MapAuth(this IEndpointRouteBuilder app, bool googleEnabled)
     {
         var group = app.MapGroup("/api/auth").WithTags("Auth");
         group.MapGet("/me", Me).RequireAuthorization(AuthSetup.DmPolicy);
+        group.MapGet("/antiforgery", AntiforgeryToken).RequireAuthorization(AuthSetup.DmPolicy);
         group.MapPost("/logout", (Delegate)Logout).RequireAuthorization(AuthSetup.DmPolicy);
         if (googleEnabled)
         {
@@ -57,6 +61,10 @@ public static class AuthEndpoints
 
     private static Ok<MeResponse> Me(ClaimsPrincipal user) =>
         TypedResults.Ok(new MeResponse(user.GetDmUserId(), user.Identity?.Name ?? string.Empty));
+
+    /// <summary>A request token for the <c>X-CSRF-TOKEN</c> header; also sets the antiforgery cookie.</summary>
+    private static Ok<AntiforgeryTokenResponse> AntiforgeryToken(HttpContext http, IAntiforgery antiforgery) =>
+        TypedResults.Ok(new AntiforgeryTokenResponse(antiforgery.GetAndStoreTokens(http).RequestToken!));
 
     private static async Task<NoContent> Logout(HttpContext http)
     {

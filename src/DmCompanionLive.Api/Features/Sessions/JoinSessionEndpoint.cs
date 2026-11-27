@@ -20,6 +20,7 @@ public static class JoinSessionEndpoint
     {
         app.MapPost("/api/sessions/{code}/join", Join)
             .AllowAnonymous()
+            .DisableAntiforgery()
             .RequireRateLimiting(RateLimitPolicy)
             .WithTags("Sessions");
         return app;
