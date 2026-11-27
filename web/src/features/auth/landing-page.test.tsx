@@ -1,0 +1,57 @@
+import { screen } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
+import { describe, expect, it } from 'vitest';
+import { me } from '@/test/handlers';
+import { renderRoute } from '@/test/render';
+import { server } from '@/test/server';
+
+const signedOut = http.get('/api/auth/me', () => new HttpResponse(null, { status: 401 }));
+
+describe('LandingPage', () => {
+  it('says the server is waking up until /health answers', async () => {
+    let calls = 0;
+    server.use(
+      signedOut,
+      http.get('/health', () =>
+        ++calls === 1 ? new HttpResponse(null, { status: 503 }) : new HttpResponse('Healthy'),
+      ),
+    );
+
+    renderRoute('/');
+
+    expect(screen.getByRole('status')).toHaveTextContent('Waking up the server…');
+    expect(
+      await screen.findByRole('button', { name: 'Sign in (dev)' }, { timeout: 4000 }),
+    ).toBeInTheDocument();
+  });
+
+  it('offers Google sign-in back to the tables', async () => {
+    server.use(signedOut);
+
+    renderRoute('/');
+
+    expect(await screen.findByRole('link', { name: 'Sign in with Google' })).toHaveAttribute(
+      'href',
+      '/api/auth/google/login?returnUrl=%2Ftables',
+    );
+  });
+
+  it('signs in with the dev button and opens the tables', async () => {
+    server.use(
+      signedOut,
+      http.post('/dev/login', () => HttpResponse.json(me)),
+    );
+    const { user, router } = renderRoute('/');
+
+    await user.click(await screen.findByRole('button', { name: 'Sign in (dev)' }));
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Tables' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/tables');
+  });
+
+  it('sends a signed-in DM straight to the tables', async () => {
+    renderRoute('/');
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Tables' })).toBeInTheDocument();
+  });
+});
