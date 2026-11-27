@@ -28,7 +28,7 @@ const SIDES = new Set([4, 6, 8, 10, 12, 20]);
 
 /** Same grammar as the domain's HpFormula: 1–100 dice of d4–d20 and a modifier up to ±1000. */
 export function isHpFormula(text: string): boolean {
-  const match = DICE.exec(text.replace(/\s+/g, '').replace(/−/g, '-').toLowerCase());
+  const match = DICE.exec(text.replace(/ /g, '').replace(/−/g, '-').toLowerCase());
   if (!match) {
     return false;
   }
