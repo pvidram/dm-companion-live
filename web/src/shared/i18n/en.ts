@@ -43,7 +43,7 @@ export const en = {
     saveCharacter: 'Save character',
     removeCharacter: 'Remove',
     confirmRemoveCharacter: 'Remove {{name}} from the table?',
-    character: { name: 'Name', maxHp: 'Max HP', ac: 'AC', dexModifier: 'Dex modifier' },
+    character: { name: 'Name', maxHp: 'Max HP', ac: 'AC', dexModifier: 'Dex modifier', dexShort: 'Dex' },
   },
   monsters: {
     title: 'Monsters',

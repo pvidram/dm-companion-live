@@ -45,7 +45,13 @@ export const es: Messages = {
     saveCharacter: 'Guardar personaje',
     removeCharacter: 'Quitar',
     confirmRemoveCharacter: '¿Quitar a {{name}} de la mesa?',
-    character: { name: 'Nombre', maxHp: 'PG máx.', ac: 'CA', dexModifier: 'Modificador de Des' },
+    character: {
+      name: 'Nombre',
+      maxHp: 'PG máx.',
+      ac: 'CA',
+      dexModifier: 'Modificador de Des',
+      dexShort: 'Des',
+    },
   },
   monsters: {
     title: 'Monstruos',
