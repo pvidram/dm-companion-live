@@ -9,6 +9,7 @@ export const defaultHandlers = [
   http.get('/health', () => new HttpResponse('Healthy')),
   http.get('/api/auth/me', () => HttpResponse.json(me)),
   http.get('/api/auth/antiforgery', () => HttpResponse.json({ token: 'token-1' })),
+  http.get('/api/tables', () => HttpResponse.json([])),
 ];
 
 /** A ProblemDetails answer like the API's. */
