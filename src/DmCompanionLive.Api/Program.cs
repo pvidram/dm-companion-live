@@ -8,6 +8,7 @@ using DmCompanionLive.Api.Features.Monsters;
 using DmCompanionLive.Api.Features.Sessions;
 using DmCompanionLive.Api.Features.Srd;
 using DmCompanionLive.Api.Features.Tables;
+using DmCompanionLive.Api.Hosting;
 using DmCompanionLive.Domain.Combat;
 using DmCompanionLive.Infrastructure;
 using DmCompanionLive.Infrastructure.Persistence;
@@ -30,10 +31,13 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     // A null or missing value for a non-nullable member is a 400, never a NullReferenceException (500).
     options.SerializerOptions.RespectNullableAnnotations = true;
     options.SerializerOptions.RespectRequiredConstructorParameters = true;
+    // Numbers are numbers: "5" is rejected, and the OpenAPI document says "integer" instead of ["integer","string"].
+    options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
 });
 builder.Services.AddSingleton<IJoinCodeGenerator, RandomJoinCodeGenerator>();
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options => options.AddSchemaTransformer<RequiredMembersSchemaTransformer>());
 builder.Services.AddDmAuthentication(builder.Environment, builder.Configuration);
+builder.Services.AddDmAntiforgery(builder.Environment);
 var joinPermits = builder.Configuration.GetValue("RateLimiting:JoinPermitsPerMinute", 10);
 builder.Services.AddRateLimiter(options =>
 {
@@ -71,8 +75,10 @@ if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+app.UseSpaStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseDmAntiforgery();
 app.UseRateLimiter();
 
 app.MapOpenApi();
@@ -92,6 +98,7 @@ app.MapSrd();
 app.MapFavorites();
 app.MapMonsterTemplates();
 app.MapHub<CombatHub>("/hubs/combat");
+app.MapSpaFallback();
 
 app.Run();
 

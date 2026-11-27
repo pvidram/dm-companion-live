@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using DmCompanionLive.Api.IntegrationTests.Infrastructure;
 
 namespace DmCompanionLive.Api.IntegrationTests.Features;
@@ -94,12 +95,33 @@ public sealed class TablesTests(PostgresFixture postgres)
         var table = (await (await client.PostAsJsonAsync("/api/tables", new { name = "Valid" }))
             .Content.ReadFromJsonAsync<TableDto>(TestJson.Options))!;
 
-        (await client.PostAsJsonAsync("/api/tables", new { name = " " }))
-            .StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await client.PostAsJsonAsync(
-            $"/api/tables/{table.Id}/characters", new { name = "Nim", maxHp = 0, ac = 12, dexModifier = 0 }))
-            .StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var blankTable = await client.PostAsJsonAsync("/api/tables", new { name = " " });
+        var zeroHp = await client.PostAsJsonAsync(
+            $"/api/tables/{table.Id}/characters", new { name = "Nim", maxHp = 0, ac = 12, dexModifier = 0 });
+
+        foreach (var response in new[] { blankTable, zeroHp })
+        {
+            response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+            (await CodeAsync(response)).Should().Be("InvalidValue");
+        }
     }
+
+    [Fact]
+    public async Task Renaming_to_a_blank_name_is_an_invalid_value()
+    {
+        var client = await postgres.Factory.CreateDmClientAsync();
+        var table = (await (await client.PostAsJsonAsync("/api/tables", new { name = "Costa de Sal" }))
+            .Content.ReadFromJsonAsync<TableDto>(TestJson.Options))!;
+
+        var response = await client.PutAsJsonAsync($"/api/tables/{table.Id}", new { name = "   " });
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await CodeAsync(response)).Should().Be("InvalidValue");
+        (await client.GetFromJsonAsync<TableDto>($"/api/tables/{table.Id}", TestJson.Options))!.Name.Should().Be("Costa de Sal");
+    }
+
+    private static async Task<string?> CodeAsync(HttpResponseMessage response) =>
+        JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.GetProperty("code").GetString();
 
     [Fact]
     public async Task Another_dm_cannot_touch_characters_of_my_table()

@@ -485,3 +485,6 @@ $RECYCLE.BIN/
 
 # Test output
 TestResults/
+
+# Web app build output (pnpm --dir web build)
+src/DmCompanionLive.Api/wwwroot/
