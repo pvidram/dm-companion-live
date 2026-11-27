@@ -21,6 +21,8 @@ export const en = {
   landing: {
     tagline: 'Run your D&D combats live, with your players on their phones.',
     waking: 'Waking up the server…',
+    serverDown: 'The server is not answering. Try again in a moment.',
+    retry: 'Retry',
     google: 'Sign in with Google',
     dev: 'Sign in (dev)',
   },

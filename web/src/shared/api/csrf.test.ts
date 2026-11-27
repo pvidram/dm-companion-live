@@ -72,6 +72,17 @@ describe('createCsrfFetch', () => {
     expect(fetchToken).toHaveBeenCalledTimes(2);
   });
 
+  it('fetches a new token after resetToken()', async () => {
+    const { seen, fetchToken, csrfFetch } = setup([]);
+
+    await csrfFetch(new Request('http://localhost/api/tables', { method: 'POST', body: '{}' }));
+    csrfFetch.resetToken();
+    await csrfFetch(new Request('http://localhost/api/tables', { method: 'POST', body: '{}' }));
+
+    expect(fetchToken).toHaveBeenCalledTimes(2);
+    expect(seen.map((r) => r.headers.get(CSRF_HEADER))).toEqual(['first', 'second']);
+  });
+
   it('reports a 401 from the token fetch and does not send the request', async () => {
     const { seen, fetchToken, onUnauthorized, csrfFetch } = setup([]);
     fetchToken.mockRejectedValueOnce(new ApiError(401, null));

@@ -35,6 +35,15 @@ export function LandingPage() {
           ) : null}
           <ServerError error={devSignIn.error} />
         </div>
+      ) : health.isError ? (
+        <div className="flex flex-col items-center gap-3">
+          <p role="alert" className="text-destructive">
+            {t('landing.serverDown')}
+          </p>
+          <Button variant="outline" onClick={() => void health.refetch()}>
+            {t('landing.retry')}
+          </Button>
+        </div>
       ) : (
         <p role="status" className="italic text-muted-foreground">
           {t('landing.waking')}

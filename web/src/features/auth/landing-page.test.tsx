@@ -1,7 +1,8 @@
 import { screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 import { me } from '@/test/handlers';
+import { healthPolicy } from './session';
 import { renderRoute } from '@/test/render';
 import { server } from '@/test/server';
 
@@ -23,6 +24,26 @@ describe('LandingPage', () => {
     expect(
       await screen.findByRole('button', { name: 'Sign in (dev)' }, { timeout: 4000 }),
     ).toBeInTheDocument();
+  });
+
+  it('says the server is down after the retries and recovers on Retry', async () => {
+    const original = { ...healthPolicy };
+    Object.assign(healthPolicy, { retries: 1, delayMs: 10 });
+    onTestFinished(() => void Object.assign(healthPolicy, original));
+    let up = false;
+    server.use(
+      signedOut,
+      http.get('/health', () => (up ? new HttpResponse('Healthy') : new HttpResponse(null, { status: 503 }))),
+    );
+    const { user } = renderRoute('/');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The server is not answering. Try again in a moment.',
+    );
+    up = true;
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(await screen.findByRole('button', { name: 'Sign in (dev)' })).toBeInTheDocument();
   });
 
   it('offers Google sign-in back to the tables', async () => {

@@ -3,7 +3,10 @@ import { createCsrfFetch } from './csrf';
 import { ApiError, readProblemCode } from './errors';
 import type { paths } from './schema';
 
-export type Api = Client<paths>;
+export type Api = Client<paths> & {
+  /** Forgets the antiforgery token (it is tied to the session that is ending). */
+  resetToken: () => void;
+};
 
 export interface ApiOptions {
   onUnauthorized: () => void;
@@ -22,9 +25,7 @@ export function createApi({ onUnauthorized, baseUrl = window.location.origin }: 
     return body.token;
   };
 
-  return createClient<paths>({
-    baseUrl,
-    credentials: 'same-origin',
-    fetch: createCsrfFetch({ fetchToken, onUnauthorized }),
-  });
+  const csrfFetch = createCsrfFetch({ fetchToken, onUnauthorized });
+  const client = createClient<paths>({ baseUrl, credentials: 'same-origin', fetch: csrfFetch });
+  return Object.assign(client, { resetToken: csrfFetch.resetToken });
 }
