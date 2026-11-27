@@ -1,0 +1,82 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router';
+import { useApi } from '@/shared/api/context';
+import { ApiError, readProblemCode, unwrap } from '@/shared/api/errors';
+import type { Me } from '@/shared/api/types';
+
+export const sessionKey = ['session'] as const;
+
+/** The signed-in DM, or `null` when signed out (`/api/auth/me` answers 401). */
+export function useSession({ enabled = true }: { enabled?: boolean } = {}) {
+  const api = useApi();
+  return useQuery({
+    queryKey: sessionKey,
+    enabled,
+    staleTime: Infinity,
+    queryFn: async (): Promise<Me | null> => {
+      const { data, response } = await api.GET('/api/auth/me');
+      if (response.status === 401) {
+        return null;
+      }
+
+      if (!response.ok || !data) {
+        throw new ApiError(response.status, null);
+      }
+
+      return data;
+    },
+  });
+}
+
+/** Resolves once `/health` answers: a scaled-to-zero server can take a while to wake up. */
+export function useServerHealth() {
+  return useQuery({
+    queryKey: ['health'],
+    staleTime: Infinity,
+    retry: true,
+    retryDelay: 1000,
+    queryFn: async () => {
+      const response = await fetch(new URL('/health', window.location.origin));
+      if (!response.ok) {
+        throw new ApiError(response.status, null);
+      }
+
+      return true;
+    },
+  });
+}
+
+/** Development only: `/dev/login` exists only in Development and test environments. */
+export function useDevSignIn() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (): Promise<Me> => {
+      const response = await fetch(new URL('/dev/login', window.location.origin), {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ displayName: 'DM (dev)' }),
+      });
+      if (!response.ok) {
+        throw new ApiError(response.status, await readProblemCode(response));
+      }
+
+      return (await response.json()) as Me;
+    },
+    onSuccess: (me) => queryClient.setQueryData(sessionKey, me),
+  });
+}
+
+export function useSignOut() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  return useMutation({
+    mutationFn: () => unwrap(api.POST('/api/auth/logout')),
+    onSettled: () => {
+      queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== 'health' });
+      queryClient.setQueryData(sessionKey, null);
+      void navigate('/');
+    },
+  });
+}
