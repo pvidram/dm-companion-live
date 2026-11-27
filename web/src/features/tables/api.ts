@@ -43,10 +43,9 @@ export function useDeleteTable() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => unwrap(api.DELETE('/api/tables/{id}', { params: { path: { id } } })),
-    onSuccess: (_, id) => {
-      queryClient.removeQueries({ queryKey: tableKey(id) });
-      return queryClient.invalidateQueries({ queryKey: tablesKey });
-    },
+    // Only the list: invalidating the ['tables'] prefix would refetch the deleted table's mounted detail query (404).
+    // The page navigates away first and then drops the detail query.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: tablesKey, exact: true }),
   });
 }
 

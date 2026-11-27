@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -12,6 +13,7 @@ import { QueryState } from '@/shared/ui/query-state';
 import { ServerError } from '@/shared/ui/server-error';
 import { formatBonus } from '@/shared/ui/stat-block-format';
 import {
+  tableKey,
   useAddCharacter,
   useDeleteTable,
   useRemoveCharacter,
@@ -31,6 +33,7 @@ export function TableDetailPage() {
 function TableDetailView({ table }: { table: TableDetail }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const remove = useDeleteTable();
   const add = useAddCharacter(table.id);
 
@@ -42,7 +45,14 @@ function TableDetailView({ table }: { table: TableDetail }) {
           trigger={<Button variant="outline">{t('tables.delete')}</Button>}
           title={t('tables.confirmDelete')}
           confirmLabel={t('common.delete')}
-          onConfirm={() => remove.mutate(table.id, { onSuccess: () => void navigate('/tables') })}
+          onConfirm={() =>
+            remove.mutate(table.id, {
+              onSuccess: () => {
+                void navigate('/tables');
+                queryClient.removeQueries({ queryKey: tableKey(table.id) });
+              },
+            })
+          }
         />
       </header>
       <ServerError error={remove.error} />
@@ -123,7 +133,10 @@ function CharacterRow({ tableId, character }: { tableId: string; character: Char
           onSubmit={(values) =>
             update.mutate({ characterId: character.id, body: values }, { onSuccess: () => setEditing(false) })
           }
-          onCancel={() => setEditing(false)}
+          onCancel={() => {
+            update.reset();
+            setEditing(false);
+          }}
         />
       </li>
     );
