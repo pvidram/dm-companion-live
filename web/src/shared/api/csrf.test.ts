@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CSRF_HEADER, createCsrfFetch } from './csrf';
+import { ApiError } from './errors';
 
 const antiforgeryProblem = () =>
   new Response(JSON.stringify({ code: 'Antiforgery' }), {
@@ -69,5 +70,17 @@ describe('createCsrfFetch', () => {
 
     expect(onUnauthorized).toHaveBeenCalledTimes(1);
     expect(fetchToken).toHaveBeenCalledTimes(2);
+  });
+
+  it('reports a 401 from the token fetch and does not send the request', async () => {
+    const { seen, fetchToken, onUnauthorized, csrfFetch } = setup([]);
+    fetchToken.mockRejectedValueOnce(new ApiError(401, null));
+
+    await expect(
+      csrfFetch(new Request('http://localhost/api/tables', { method: 'POST', body: '{}' })),
+    ).rejects.toEqual(new ApiError(401, null));
+
+    expect(onUnauthorized).toHaveBeenCalledTimes(1);
+    expect(seen).toHaveLength(0);
   });
 });

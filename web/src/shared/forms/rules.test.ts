@@ -6,7 +6,7 @@ describe('isHpFormula', () => {
     expect(isHpFormula(text)).toBe(true);
   });
 
-  it.each(['', 'd6', '0d6', '101d6', '2d7', '2d6+1001', '2d6+', 'abc'])('rejects %s', (text) => {
+  it.each(['', 'd6', '0d6', '101d6', '2d7', '2d6+1001', '2d6+', 'abc', '2d6\t+1'])('rejects %s', (text) => {
     expect(isHpFormula(text)).toBe(false);
   });
 });

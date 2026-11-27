@@ -1,4 +1,4 @@
-import { readProblemCode } from './errors';
+import { ApiError, readProblemCode } from './errors';
 
 export const CSRF_HEADER = 'X-CSRF-TOKEN';
 
@@ -33,7 +33,16 @@ export function createCsrfFetch({ fetchToken, onUnauthorized, fetch }: CsrfFetch
   async function attempt(request: Request, retried: boolean): Promise<Response> {
     const outgoing = request.clone();
     if (needsToken(request)) {
-      outgoing.headers.set(CSRF_HEADER, await currentToken());
+      try {
+        outgoing.headers.set(CSRF_HEADER, await currentToken());
+      } catch (error) {
+        // The session is gone before the request could even be sent.
+        if (error instanceof ApiError && error.status === 401) {
+          onUnauthorized();
+        }
+
+        throw error;
+      }
     }
 
     const response = await send(outgoing);
