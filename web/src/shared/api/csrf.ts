@@ -65,5 +65,10 @@ export function createCsrfFetch({ fetchToken, onUnauthorized, fetch }: CsrfFetch
     return response;
   }
 
-  return (request: Request) => attempt(request, false);
+  return Object.assign((request: Request) => attempt(request, false), {
+    /** Forgets the cached token, e.g. after signing out: the next unsafe request fetches a new one. */
+    resetToken: () => {
+      token = null;
+    },
+  });
 }

@@ -28,13 +28,16 @@ export function useSession({ enabled = true }: { enabled?: boolean } = {}) {
   });
 }
 
+/** About 60 s of retries before the landing page admits the server cannot be reached (tests shorten it). */
+export const healthPolicy = { retries: 60, delayMs: 1000 };
+
 /** Resolves once `/health` answers: a scaled-to-zero server can take a while to wake up. */
 export function useServerHealth() {
   return useQuery({
     queryKey: ['health'],
     staleTime: Infinity,
-    retry: true,
-    retryDelay: 1000,
+    retry: healthPolicy.retries,
+    retryDelay: healthPolicy.delayMs,
     queryFn: async () => {
       const response = await fetch(new URL('/health', window.location.origin));
       if (!response.ok) {
@@ -74,6 +77,7 @@ export function useSignOut() {
   return useMutation({
     mutationFn: () => unwrap(api.POST('/api/auth/logout')),
     onSettled: () => {
+      api.resetToken();
       queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== 'health' });
       queryClient.setQueryData(sessionKey, null);
       void navigate('/');

@@ -1,6 +1,6 @@
 import { QueryClient } from '@tanstack/react-query';
 import { sessionKey } from '@/features/auth/session';
-import { createApi } from '@/shared/api/client';
+import { type Api, createApi } from '@/shared/api/client';
 import { ApiError } from '@/shared/api/errors';
 
 /** Client errors (4xx) are answers, not glitches: only server and network errors are retried. */
@@ -9,7 +9,8 @@ function retryServerErrors(failureCount: number, error: unknown): boolean {
 }
 
 /** After any 401 the DM is signed out: forget everything but the health check. */
-export function signedOut(queryClient: QueryClient): void {
+export function signedOut(queryClient: QueryClient, api?: Api): void {
+  api?.resetToken();
   queryClient.removeQueries({
     predicate: (query) => !['session', 'health'].includes(String(query.queryKey[0])),
   });
@@ -20,6 +21,6 @@ export function createAppContext() {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: retryServerErrors, refetchOnWindowFocus: false, staleTime: 30_000 } },
   });
-  const api = createApi({ onUnauthorized: () => signedOut(queryClient) });
+  const api: Api = createApi({ onUnauthorized: () => signedOut(queryClient, api) });
   return { queryClient, api };
 }

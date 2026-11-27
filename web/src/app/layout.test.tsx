@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
-import { recordRequests } from '@/test/handlers';
+import { me, recordRequests } from '@/test/handlers';
 import { renderRoute } from '@/test/render';
 import { server } from '@/test/server';
 
@@ -36,5 +36,22 @@ describe('AppLayout', () => {
     expect(router.state.location.pathname).toBe('/');
     const logout = requests.find((r) => new URL(r.url).pathname === '/api/auth/logout');
     expect(logout?.headers.get('X-CSRF-TOKEN')).toBe('token-1');
+  });
+
+  it('fetches a fresh antiforgery token after signing out and in again', async () => {
+    server.use(
+      http.post('/api/auth/logout', () => new HttpResponse(null, { status: 204 })),
+      http.post('/dev/login', () => HttpResponse.json(me)),
+    );
+    const requests = recordRequests();
+    const { user } = renderRoute('/tables');
+
+    await user.click(await screen.findByRole('button', { name: 'Sign out' }));
+    await user.click(await screen.findByRole('button', { name: 'Sign in (dev)' }));
+    await user.click(await screen.findByRole('button', { name: 'Sign out' }));
+    await screen.findByRole('button', { name: 'Sign in (dev)' });
+
+    const tokenFetches = requests.filter((r) => new URL(r.url).pathname === '/api/auth/antiforgery');
+    expect(tokenFetches).toHaveLength(2);
   });
 });

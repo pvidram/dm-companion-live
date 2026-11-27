@@ -23,6 +23,8 @@ export const es: Messages = {
   landing: {
     tagline: 'Dirige tus combates de D&D en directo, con los jugadores en sus móviles.',
     waking: 'Despertando el servidor…',
+    serverDown: 'El servidor no responde. Inténtalo de nuevo en un momento.',
+    retry: 'Reintentar',
     google: 'Entrar con Google',
     dev: 'Entrar (dev)',
   },
