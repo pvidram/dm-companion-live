@@ -3,6 +3,7 @@ using DmCompanionLive.Api.Features.Auth;
 using DmCompanionLive.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 
 namespace DmCompanionLive.Api.Auth;
@@ -21,7 +22,10 @@ public static class AuthSetup
     public static IServiceCollection AddDmAuthentication(
         this IServiceCollection services, IHostEnvironment environment, IConfiguration configuration)
     {
-        services.AddDataProtection();
+        // Keys in PostgreSQL: the DM cookie, antiforgery tokens and guest tokens survive restarts and scale to zero.
+        services.AddDataProtection()
+            .SetApplicationName("dm-companion-live")
+            .PersistKeysToDbContext<AppDbContext>();
         services.AddSingleton<GuestTokens>();
         var authentication = services
             .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
