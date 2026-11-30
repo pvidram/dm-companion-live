@@ -89,12 +89,15 @@ app.MapOpenApi();
 app.MapScalarApiReference();
 app.MapHealthChecks("/health");
 
-if (AuthSetup.IsDevLoginEnabled(app.Environment, app.Configuration))
+var providers = new AuthEndpoints.AuthProvidersResponse(
+    Google: AuthSetup.IsGoogleConfigured(app.Configuration),
+    Dev: AuthSetup.IsDevLoginEnabled(app.Environment, app.Configuration));
+if (providers.Dev)
 {
     app.MapDevLogin();
 }
 
-app.MapAuth(AuthSetup.IsGoogleConfigured(app.Configuration));
+app.MapAuth(providers);
 app.MapTables();
 app.MapSessions();
 app.MapJoinSession();

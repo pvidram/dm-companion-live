@@ -21,6 +21,7 @@ export type RequestBody<P extends keyof paths, M extends keyof paths[P]> = paths
   : never;
 
 export type Me = ResponseBody<'/api/auth/me', 'get'>;
+export type AuthProviders = ResponseBody<'/api/auth/providers', 'get'>;
 export type TableSummary = ResponseBody<'/api/tables', 'get'>[number];
 export type TableDetail = ResponseBody<'/api/tables/{id}', 'get'>;
 export type Character = TableDetail['characters'][number];
