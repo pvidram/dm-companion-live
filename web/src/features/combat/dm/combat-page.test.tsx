@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import type { DmView } from '@/shared/api/types';
@@ -125,6 +125,20 @@ describe('DM combat screen', () => {
     await user.click(document.body);
     await user.keyboard('n');
     await waitFor(() => expect(hub.callsTo('NextTurn')).toEqual([{ method: 'NextTurn', args: [5] }]));
+  });
+
+  it('ignores the auto-repeat of a held N: one key press is one turn', async () => {
+    const { hub, user } = openCombat();
+    hub.reply('NextTurn', () => commandOk(6));
+    await user.click(await screen.findByRole('button', { name: /Lyra/ }));
+    await user.click(document.body);
+
+    fireEvent.keyDown(document.body, { key: 'n', repeat: true });
+    fireEvent.keyDown(document.body, { key: 'n', repeat: true });
+    expect(hub.callsTo('NextTurn')).toHaveLength(0);
+
+    fireEvent.keyDown(document.body, { key: 'n' });
+    await waitFor(() => expect(hub.callsTo('NextTurn')).toHaveLength(1));
   });
 
   it('starts the combat from the lobby and rolls monster initiative', async () => {
