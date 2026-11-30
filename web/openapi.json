@@ -112,6 +112,25 @@
         }
       }
     },
+    "/api/auth/providers": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthProvidersResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/me": {
       "get": {
         "tags": [
@@ -853,6 +872,21 @@
         "properties": {
           "token": {
             "type": "string"
+          }
+        }
+      },
+      "AuthProvidersResponse": {
+        "required": [
+          "google",
+          "dev"
+        ],
+        "type": "object",
+        "properties": {
+          "google": {
+            "type": "boolean"
+          },
+          "dev": {
+            "type": "boolean"
           }
         }
       },

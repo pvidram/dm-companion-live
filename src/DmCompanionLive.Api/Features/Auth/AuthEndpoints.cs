@@ -17,13 +17,17 @@ public static class AuthEndpoints
 
     public sealed record AntiforgeryTokenResponse(string Token);
 
-    public static IEndpointRouteBuilder MapAuth(this IEndpointRouteBuilder app, bool googleEnabled)
+    /// <summary>The sign-in methods this server offers, so the landing page shows only working buttons.</summary>
+    public sealed record AuthProvidersResponse(bool Google, bool Dev);
+
+    public static IEndpointRouteBuilder MapAuth(this IEndpointRouteBuilder app, AuthProvidersResponse providers)
     {
         var group = app.MapGroup("/api/auth").WithTags("Auth");
+        group.MapGet("/providers", () => TypedResults.Ok(providers)).AllowAnonymous();
         group.MapGet("/me", Me).RequireAuthorization(AuthSetup.DmPolicy);
         group.MapGet("/antiforgery", AntiforgeryToken).RequireAuthorization(AuthSetup.DmPolicy);
         group.MapPost("/logout", (Delegate)Logout).RequireAuthorization(AuthSetup.DmPolicy);
-        if (googleEnabled)
+        if (providers.Google)
         {
             group.MapGet("/google/login", GoogleLogin);
         }
