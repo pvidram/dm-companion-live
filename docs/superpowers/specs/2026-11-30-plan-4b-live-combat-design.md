@@ -1,0 +1,95 @@
+# Plan 4b — Live combat — Design
+
+Refines §4 (real time), §5 (frontend) and §8 (frontend testing) of `2026-11-24-dm-companion-live-design.md` for live combat, building on `2026-11-27-plan-4a-frontend-shell-design.md`. Where the documents disagree, this one wins and the general spec is updated to match.
+
+## 1. Scope
+
+The former "Plan 4b" scope is split in two:
+
+- **Plan 4b (this design): live combat end to end.** The DM combat screen `/combat/:code`, the player flow `/join?code=` → `/play/:code`, the SignalR hub client, and the combat-related carry-over items.
+- **Plan 4c: E2E and polish.** Playwright E2E (the three scenarios of general spec §8), the dark "candlelight" palette, the PWA, the About page, `GET /api/auth/providers` (hide the Google button when it is not configured), and the Plan 4a deferred items, except StatBlock `useId`, which moves into 4b because combat can show several stat blocks.
+
+Out of scope for 4b: anything listed for 4c, and everything in general spec §1 "Out of scope".
+
+## 2. Backend changes
+
+1. **Hub contract in OpenAPI.** A document transformer registers as components the types that only travel over SignalR: `PlayerView`, `PlayerCombatantView`, `HpBand`, `LogEntryDto`, `SnapshotResult`, `CommandResult`, `AddMonsterInput` (with its nested types) and the combat error codes (domain error codes plus `CombatErrors`, as a string enum). `web/openapi.json` is regenerated and pinned by the existing contract test; the semantic test asserts these components exist. Hub method signatures are hand-written in the client against these types.
+2. **Active session per table.**
+   - `TableDto` gains `activeSession: { code: string, status: SessionStatus } | null`. Active means not `Ended` and not expired (12 h of inactivity, `CombatSession.IsExpiredAt`).
+   - `POST /api/tables/{id}/sessions` answers 409 ProblemDetails with `code: "SessionAlreadyActive"` when the table already has an active session. One live session per table.
+3. **New DM-only hub commands**, each with `expectedVersion`, a log event and the usual broadcast:
+   - `RenameCombatant(combatantId, name, expectedVersion)`: monsters only; the name is validated with the domain's `Names.Validate`. Event `CombatantRenamed` (visible to players only if the monster is visible). Fixes repeated names after a `Reveal`.
+   - `ReleaseClaim(combatantId, expectedVersion)`: player characters that are claimed only; the character becomes free to claim again. Event `ClaimReleased` (visible to players).
+4. **Hub robustness (carry-over).**
+   - `CloseOnAuthenticationExpiration` on the hub, so a guest connection closes when its token expires.
+   - A DM `Join` to another session on the same connection first leaves the previous session's groups.
+5. **No backend change for adding monsters**: `AddMonster` already takes an SRD slug, a template or ad-hoc stats.
+
+## 3. Frontend architecture
+
+New packages (exact versions pinned in the plan): `@microsoft/signalr`, `qrcode.react`. No state library: the general spec's Zustand is replaced by a small hand-written store (see below).
+
+`src/features/combat/`:
+
+- **`hub/combat-connection.ts`** — builds the `HubConnection` to `/hubs/combat`. The DM authenticates with the cookie; a guest passes its `GuestToken` through `accessTokenFactory`. Automatic reconnect with delays 0, 2, 5, 10 s, then every 30 s. Exposes a typed wrapper with one method per hub command, typed from the OpenAPI components.
+- **`hub/combat-store.ts`** — pure functions plus a minimal store read through `useSyncExternalStore`. State: `{ view: { role: 'dm', dm: DmView } | { role: 'player', player: PlayerView } | null, version, log, connection: 'connecting' | 'live' | 'reconnecting' | 'closed', error }`.
+  - `applySnapshot` ignores a snapshot whose `version` is lower than the one held.
+  - `appendLog` de-duplicates by `version`, keeps entries ordered by `version`, and keeps the latest 200.
+- **`hub/use-combat-hub.ts`** — the single owner of the connection per screen. On mount: connect, call `Join(code)`, store the snapshot and log. On reconnect: `GetSnapshot()`. Commands resolve to `{ ok: true } | { ok: false, errorCode }`; `Conflict` or any hub exception triggers a snapshot re-fetch. A connection closed for authentication sends the DM to `/` and a guest to `/join?code=` with a notice. A `pending` flag disables command buttons while a command is in flight.
+- **No optimistic updates.** The view changes only when the server's broadcast arrives; a `Conflict` re-fetches the snapshot and shows a toast. With one replica latency is low, and nothing ever needs rolling back.
+- **Guest identity.** `{ sessionId, guestId, name, token }` is stored in `localStorage` under `dmcl.guest.<code>` (every access wrapped in try/catch). `/play/:code` reuses it on reload; an invalid or expired token clears it and redirects to `/join?code=`.
+- **Errors.** Hub error codes (`NotYourCharacter`, `SessionEnded`, `Conflict`, …) go through the existing `errorMessageKey` and get EN/ES messages.
+- **Log.** `formatLogEntry(entry, t)` turns a type and its parameters into a sentence, one i18n key per event type (`DamageApplied`, `Healed`, `TempHpSet`, `InitiativeSet`, `MonsterInitiativeRolled`, `CombatStarted`, `TurnAdvanced`, `CharacterClaimed`, `ConditionsSet`, `Revealed`, `Removed`, `CombatEnded`, `MonstersAdded`, `CombatantRenamed`, `ClaimReleased`). An unknown type renders the raw type. Guest names and all other server text render as text, never as HTML.
+
+## 4. Screens
+
+### DM — `/combat/:code`
+
+Desktop: three columns (initiative · combatant panel · log). Tablet and mobile: stacked, with the combatant panel as a bottom sheet.
+
+- **Top bar:** status (Lobby / Active / Ended) and round; large join code with a copy button and a QR dialog (the QR encodes `/join?code=XXXXXX`); connection indicator; actions by status: "Roll monster initiative", "Start", "Next turn" (`N`), "End" (with confirmation).
+- **Initiative list:** order, name, AC, HP/max (+temp), condition chips, hidden / defeated / "claimed by Name" markers; the current turn is highlighted and has `aria-current`; clicking a row selects the combatant.
+- **Combatant panel:** a number input with "Damage", "Heal" and "Temp HP" (`D` focuses the damage input); editable initiative; the 15 conditions; Reveal, Remove (with confirmation), Rename (monsters), Release claim (claimed PCs); the stat block when the combatant comes from the SRD or a template, loaded over REST with the existing endpoints.
+- **"Add monster" dialog:** tabs SRD (reuses the Plan 4a search), Templates and Ad hoc; count; average or rolled HP. A permanent note says templates copy their stats, so editing a template later does not change monsters already added.
+- **Log** with `aria-live="polite"`; turn changes are announced in a separate `aria-live` region.
+- **Table detail (Plan 4a page):** a "Start combat" button, or "Back to combat (CODE)" when `activeSession` is set.
+
+### Player — mobile first
+
+- **`/join?code=`:** code (prefilled from the QR) and display name. On success, the guest identity is stored and the player goes to `/play/:code`.
+- **`/play/:code`:**
+  - No claimed character: the list of free characters to claim.
+  - With a character: a horizontal turn strip centred on the current turn (monsters show their HP band, never numbers); a "Your turn!" banner announced through `aria-live`; the character card with large HP, −1 / −5 / +1 / +5 buttons and a number input for damage or healing, temp HP, conditions, and initiative (editable while in Lobby); the visible log, collapsed by default.
+  - Session ended: an end screen.
+
+## 5. Testing
+
+**Backend (xUnit, AwesomeAssertions, Testcontainers):**
+- Domain: `RenameCombatant` (DM only, monsters only, name validated, event recorded); `ReleaseClaim` (DM only, claimed PCs only, the PC is free again).
+- Integration: `activeSession` in `TableDto` (active shown; ended or expired → null); 409 `SessionAlreadyActive`; both new commands over the hub with their broadcasts; a DM re-`Join` stops receiving the previous session's messages; an expired guest token closes the connection.
+- Contract: `openapi.json` contains the hub components (semantic test).
+
+**Frontend (Vitest, Testing Library, MSW):**
+- `combat-store`: stale snapshots ignored, log de-duplication and ordering, the 200-entry cap, connection-state transitions.
+- `useCombatHub` with a fake connection: snapshot applied from `Join`, `Conflict` re-fetches, reconnect calls `GetSnapshot`, an authentication close redirects by role.
+- DM screen (fake hub): initiative and current turn rendered, damage through `D`, `N` advances the turn, add monster from the SRD with the template note, rename, release claim.
+- Player: join (MSW) stores the token; claim; "Your turn!" banner; HP buttons; reload with the stored token; an invalid token goes back to `/join`; Spanish.
+- `formatLogEntry` for every event type, EN and ES.
+
+Playwright E2E is Plan 4c.
+
+## 6. Definition of done
+
+- All suites green; lint, typecheck and build clean.
+- README and specs updated (store instead of Zustand, the new hub commands, `activeSession`); the carry-over marks what 4b resolved and moves the rest to 4c.
+- A manual two-browser check: the DM creates the combat; a player on a phone joins, claims a character, takes damage, and the DM sees it live.
+
+## 7. Task order (for the plan)
+
+1. Backend: hub types in OpenAPI, `activeSession` + 409, regenerate the contract.
+2. Backend: `RenameCombatant`, `ReleaseClaim`, `CloseOnAuthenticationExpiration`, DM re-`Join` groups.
+3. Frontend: combat store, connection, `useCombatHub`, error codes and `formatLogEntry`.
+4. Frontend: DM combat screen (top bar, initiative, combatant panel, log) and the table-detail entry point.
+5. Frontend: "Add monster" dialog and StatBlock `useId`.
+6. Frontend: player join and play screens.
+7. Docs: README, general spec, carry-over.
