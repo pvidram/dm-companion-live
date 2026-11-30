@@ -32,7 +32,7 @@ Open http://localhost:5173 and use "Sign in (dev)". `pnpm --dir web build` write
 The SPA lives in `web/`:
 
 - `web/src/shared`: API client, i18n (EN/ES), UI primitives and the stat block.
-- `web/src/features/{auth,tables,monsters}`: one folder per feature.
+- `web/src/features/{auth,tables,monsters,combat}`: one folder per feature. `combat` holds the SignalR client (`hub/`), the DM screen (`dm/`) and the player screens (`player/`).
 - `web/src/app`: providers, router and layout.
 
 The API contract is `web/openapi.json`, pinned by an integration test. After changing endpoints run:
@@ -50,24 +50,29 @@ Routes:
 - `/tables`, `/tables/:id`
 - `/monsters` (`?tab=srd|favorites|templates&q=&page=`)
 - `/monsters/srd/:slug`, `/monsters/templates/:id`
+- `/combat/:code` (DM): initiative order, combatant panel, log, join code with copy button and QR code, "Add monster"
+- `/join?code=` and `/play/:code` (players, no sign-in): join with a name, claim a character, play from the phone
 
 ## Real-time combat
 
 The flow:
 
-1. The DM starts a session (`POST /api/tables/{id}/sessions`) and shares its join code.
+1. The DM starts a session (`POST /api/tables/{id}/sessions`) and shares its join code. A table has one live session at a time: a second start answers 409 `SessionAlreadyActive`, and `GET /api/tables/{id}` returns the live one as `activeSession` (`{ code, status }` or `null`).
 2. Players `POST /api/sessions/{code}/join` with a name and get `{ sessionId, guestId, name, guestToken }`.
 3. Everyone connects to `/hubs/combat` (the DM with the cookie, players with the token via `accessTokenFactory`) and calls `Join(code)`.
 
-Hub methods: `Join(code)`, `GetSnapshot()` and the commands `AddMonster`, `RollMonsterInitiative`, `Start`, `NextTurn`, `End`, `Reveal`, `Remove`, `ApplyDamage`, `Heal`, `SetTempHp`, `SetInitiative`, `SetConditions` and `Claim`. Every command takes `expectedVersion` as its last argument and returns `{ error, version }`; on `Conflict` the client calls `GetSnapshot()`. The domain decides who may do what, so DM and players share the same methods.
+Hub methods: `Join(code)`, `GetSnapshot()` and the commands `AddMonster`, `RollMonsterInitiative`, `Start`, `NextTurn`, `End`, `Reveal`, `Remove`, `RenameCombatant` (monsters only), `ReleaseClaim` (claimed player characters only), `ApplyDamage`, `Heal`, `SetTempHp`, `SetInitiative`, `SetConditions` and `Claim`. Every command takes `expectedVersion` as its last argument and returns `{ error, version }`; on `Conflict` the client calls `GetSnapshot()`. The domain decides who may do what, so DM and players share the same methods.
 
 The server pushes `DmSnapshot`, `PlayerSnapshot` and `LogAppended`. Players never receive hidden combatants, exact monster HP or log entries about hidden combatants.
+
+The hub-only types (`PlayerView`, `LogEntryDto`, `SnapshotResult`, `CommandResult`, `AddMonsterInput`, the error codes, …) are described in the OpenAPI document by a document transformer, so the web client generates them with the REST types. The web client (`@microsoft/signalr`) reconnects after 0, 2, 5 and 10 seconds and then every 30 seconds, and calls `Join(code)` again after every reconnect (the server forgets the joined session with the old connection); it stops retrying when the server refuses the credentials. The hub closes a connection when its authentication expires, so a guest whose token expired is sent back to the join form. The view changes only when the server broadcasts: the client never updates optimistically.
 
 Limits:
 
 - One replica: presence and SignalR groups are in memory.
 - Sessions expire after 12 h without activity (`/join` returns 410, commands return `SessionExpired`).
 - `/join` is rate limited per remote IP (`RateLimiting:JoinPermitsPerMinute`, default 10).
+- A player's identity (`sessionId`, `guestId`, `name`, token) is stored in `localStorage` under `dmcl.guest.<CODE>`; without usable storage it lives in memory until the page is reloaded.
 
 ## SRD monsters, favourites and templates
 

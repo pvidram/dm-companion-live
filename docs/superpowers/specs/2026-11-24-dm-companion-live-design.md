@@ -78,29 +78,30 @@ REST (OpenAPI via `Microsoft.AspNetCore.OpenApi`, UI via Scalar, `ProblemDetails
 - `GET/POST/PUT/DELETE /api/monsters/templates` (+ `POST /api/monsters/templates/from-srd/{slug}`)
 - `GET /api/monsters/favorites`, `PUT/DELETE /api/monsters/favorites/{slug}`
 - `GET /api/srd/monsters?q=&lang=&page=` and `GET /api/srd/monsters/{slug}?lang=`
-- `POST /api/tables/{id}/sessions` → join code
+- `POST /api/tables/{id}/sessions` → join code (409 `SessionAlreadyActive` while the table has a live session; `GET /api/tables/{id}` carries it as `activeSession`)
 - `POST /api/sessions/{code}/join` (name) → `GuestToken` — rate limited
 - `GET /health` (includes DB check)
 
 SignalR hub `/hubs/combat` (one group per session):
 - Identity is resolved per connection (DM cookie or `GuestToken`); the caller receives its full view when it calls `Join(code)`.
-- Commands (each with `expectedVersion`): `AddMonster` (from an SRD slug, a template or ad-hoc stats; count and average/rolled HP — see `2026-11-27-plan-3-srd-monsters-design.md`), `RollMonsterInitiative`, `Start`, `NextTurn`, `End`, `Reveal`, `Remove` (DM only); `ApplyDamage`, `Heal`, `SetTempHp`, `SetInitiative`, `SetConditions` (DM on anyone, a player on the character they claimed); `Claim` (players). The domain authorizes every command, so both roles share the same hub methods.
+- Commands (each with `expectedVersion`): `AddMonster` (from an SRD slug, a template or ad-hoc stats; count and average/rolled HP — see `2026-11-27-plan-3-srd-monsters-design.md`), `RollMonsterInitiative`, `Start`, `NextTurn`, `End`, `Reveal`, `Remove`, `RenameCombatant` (monsters only), `ReleaseClaim` (claimed player characters only) (DM only); `ApplyDamage`, `Heal`, `SetTempHp`, `SetInitiative`, `SetConditions` (DM on anyone, a player on the character they claimed); `Claim` (players). The domain authorizes every command, so both roles share the same hub methods.
 - Command pipeline: load session → domain method → save state + log entry in one transaction with optimistic concurrency on `Version` → broadcast `DmView` to the DM and `PlayerView` to players.
 - Every command carries `expectedVersion`; mismatch → `Conflict`, client re-fetches the snapshot.
 - Rejections return `CommandResult` with a localizable error code (`NotYourCharacter`, `SessionEnded`, `Conflict`, `MonsterNotFound`, …). Domain exceptions are typed and mapped in one place.
-- Reconnect: SignalR automatic reconnect + full snapshot request (no diffs).
+- Reconnect: SignalR automatic reconnect (after 0, 2, 5 and 10 s, then every 30 s) and a new `Join(code)`, which returns the full snapshot (no diffs): the server forgets the joined session and the groups with the old connection. The hub closes a connection whose authentication has expired (`CloseOnAuthenticationExpiration`), and the client stops retrying when the server refuses the credentials.
+- The hub-only types (`PlayerView`, `LogEntryDto`, `SnapshotResult`, `CommandResult`, `AddMonsterInput`, the error codes) are registered in the OpenAPI document by a document transformer, so the web client generates them with the REST types.
 - Sessions expire after 12 h of inactivity. One replica max (documented limitation).
 
 ## 5. Frontend (`web/`)
 
 - Vite, React 19, TypeScript strict, React Router, Tailwind CSS, React Hook Form + Zod, sonner and lucide-react. UI primitives are hand-written in the shadcn style (Radix). The visual identity is the parchment style (see the Plan 4a design).
 - The SPA is served by the API (same origin; the Vite dev server proxies to the API in development).
-- Feature folders: `src/features/{auth,tables,monsters}` (the SRD browser lives in `monsters`; `combat` arrives in Plan 4b), `src/shared/{api,ui,i18n}` (the stat block is in `src/shared/ui`).
+- Feature folders: `src/features/{auth,tables,monsters}` (the SRD browser lives in `monsters`; `combat` holds the hub client, the DM screen and the player screens), `src/shared/{api,ui,i18n}` (the stat block is in `src/shared/ui`).
 - REST client typed from OpenAPI (`openapi-typescript` + `openapi-fetch`), cached with TanStack Query. The types come from the committed `web/openapi.json` (pinned by a contract test), not downloaded at build time.
-- `useCombatHub` hook owns the SignalR connection, sends commands with `expectedVersion`, writes snapshots into a Zustand store; components only read the store.
+- `useCombatHub` hook owns the SignalR connection (opened through a factory taken from a React context, so tests use a fake hub), sends commands with `expectedVersion` and writes snapshots into a small hand-written store read with `useSyncExternalStore` (no Zustand); components only read the store. Nothing is updated optimistically: the view changes when the server broadcasts.
 - Routes: `/` landing; `/tables`, `/tables/:id` (DM); `/monsters` (SRD search, favourites, templates); `/combat/:code` (DM: initiative list, combatant panel, log, join code + QR); `/join`, `/play/:code` (player, mobile-first: turn strip, "your turn" banner, own PC card with large HP buttons and conditions).
 - i18n with `i18next` + `react-i18next` (EN/ES, browser detection + switcher); log entries translated client-side from type + params.
-- PWA via `vite-plugin-pwa` (installable; no offline mode). The combat routes and the PWA come in Plan 4b.
+- PWA via `vite-plugin-pwa` (installable; no offline mode): Plan 4c. The combat routes are Plan 4b.
 - Accessibility: DM keyboard shortcuts (`N` next turn, `D` damage), `aria-live` turn announcements, WCAG AA contrast.
 - Cold start UX: landing shows "waking up the server…" while `/health` responds.
 
@@ -127,8 +128,8 @@ SignalR hub `/hubs/combat` (one group per session):
 - **Integration tests** (`WebApplicationFactory` + Testcontainers PostgreSQL): REST slices with real migrations; optimistic concurrency conflict; SignalR with real `HubConnection` clients (1 DM + 2 players) asserting each receives its view and **players never receive monster HP or hidden combatants**; auth via `/dev/login` and `GuestToken`.
 - **OpenAPI contract test:** generated document must match the committed one.
 - **SrdImport tests:** small fixtures → snapshot of normalized output.
-- **Frontend:** Vitest + Testing Library + MSW. Plan 4a covers the shared client (antiforgery retry, ProblemDetails), forms, SRD search, favourites, templates and session handling. `useCombatHub` tests (fake connection: snapshot apply, conflict and reconnect re-fetch) move to Plan 4b.
-- **E2E (Playwright, docker-compose; Plan 4b):** (1) DM dev-login → table + PCs → add SRD monster → start combat; (2) mobile-viewport player joins, claims PC, sees turn, takes damage, DM sees it live (two browser contexts); (3) EN → ES switch in player view.
+- **Frontend:** Vitest + Testing Library + MSW. Plan 4a covers the shared client (antiforgery retry, ProblemDetails), forms, SRD search, favourites, templates and session handling. Plan 4b adds the combat store, `useCombatHub` (fake connection: snapshot apply, conflict re-fetch, re-join after a reconnect, redirect when the connection closes), the DM and player screens and `formatLogEntry` in English and Spanish.
+- **E2E (Playwright, docker-compose; Plan 4c):** (1) DM dev-login → table + PCs → add SRD monster → start combat; (2) mobile-viewport player joins, claims PC, sees turn, takes damage, DM sees it live (two browser contexts); (3) EN → ES switch in player view.
 - Locally, heavy test runs go through the machine's global lock script and are run by subagents.
 
 ## 9. Infrastructure, CI/CD and cost
