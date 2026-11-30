@@ -19,6 +19,7 @@ export const routes: RouteObject[] = [
           { path: '/tables/:id', element: <TableDetailPage /> },
           { path: '/monsters', element: <MonstersPage /> },
           { path: '/monsters/srd/:slug', element: <MonstersPage /> },
+          { path: '/monsters/templates/:id', element: <MonstersPage /> },
         ],
       },
     ],
