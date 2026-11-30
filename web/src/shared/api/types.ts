@@ -46,3 +46,5 @@ export type MonsterSourceInput = Schemas['MonsterSourceInput'];
 export type CustomMonsterInput = Schemas['CustomMonsterInput'];
 /** Every error code a hub call can answer: the domain's plus `SessionNotFound` and `NotJoined`. */
 export type CombatErrorCode = Schemas['CombatErrorCode'];
+export type JoinRequest = RequestBody<'/api/sessions/{code}/join', 'post'>;
+export type JoinResponse = ResponseBody<'/api/sessions/{code}/join', 'post'>;
