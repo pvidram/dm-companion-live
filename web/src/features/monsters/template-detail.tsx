@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 import type { Template } from '@/shared/api/types';
 import { Button } from '@/shared/ui/button';
@@ -9,7 +10,13 @@ import { ServerError } from '@/shared/ui/server-error';
 import { StatBlock } from '@/shared/ui/stat-block';
 import { TemplateForm } from './template-form';
 import { toTemplateInput, toTemplateValues } from './template-schema';
-import { useCreateTemplate, useDeleteTemplate, useTemplate, useUpdateTemplate } from './templates-api';
+import {
+  templateKey,
+  useCreateTemplate,
+  useDeleteTemplate,
+  useTemplate,
+  useUpdateTemplate,
+} from './templates-api';
 
 export function TemplateDetail({ id }: { id: string }) {
   return id === 'new' ? <NewTemplate /> : <ExistingTemplate id={id} />;
@@ -44,6 +51,7 @@ function TemplateView({ template }: { template: Template }) {
   const [editing, setEditing] = useState(false);
   const update = useUpdateTemplate(template.id);
   const remove = useDeleteTemplate();
+  const queryClient = useQueryClient();
 
   if (editing) {
     return (
@@ -82,7 +90,12 @@ function TemplateView({ template }: { template: Template }) {
               title={t('monsters.templates.confirmDelete')}
               confirmLabel={t('common.delete')}
               onConfirm={() =>
-                remove.mutate(template.id, { onSuccess: () => void navigate('/monsters?tab=templates') })
+                remove.mutate(template.id, {
+                  onSuccess: () => {
+                    void navigate('/monsters?tab=templates');
+                    queryClient.removeQueries({ queryKey: templateKey(template.id) });
+                  },
+                })
               }
             />
           </>

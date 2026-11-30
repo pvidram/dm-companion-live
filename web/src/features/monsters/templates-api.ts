@@ -45,10 +45,9 @@ export function useDeleteTemplate() {
   return useMutation({
     mutationFn: (id: string) =>
       unwrap(api.DELETE('/api/monsters/templates/{id}', { params: { path: { id } } })),
-    onSuccess: (_, id) => {
-      queryClient.removeQueries({ queryKey: templateKey(id) });
-      return queryClient.invalidateQueries({ queryKey: templatesKey });
-    },
+    // Only the list: invalidating the ['templates'] prefix would refetch the deleted template's mounted detail
+    // query (404). The page navigates away first and then drops the detail query.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: templatesKey, exact: true }),
   });
 }
 
