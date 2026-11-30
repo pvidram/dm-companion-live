@@ -87,7 +87,7 @@ On every pull request and on `main`, in parallel with `backend` and `web`:
 - README: a "Run with Docker" section (`docker compose --profile app up --build`, `http://localhost:8080`, the dev sign-in, the image on GHCR and `docker run` with the environment variables it needs).
 - CONTRIBUTING: the `docker` CI job and the release workflow.
 - ADR 0008 (Data Protection keys in PostgreSQL) and the ADR index.
-- General spec §9 updated: no `HEALTHCHECK`, the 5a/5b split. Plan 4b design §1: the providers endpoint moved to 5a.
+- General spec §9 updated: no `HEALTHCHECK`, the 5a/5b split. The Plan 4b design (still on its branch) lists the providers endpoint under 4c; the Plan 4b session removes it from there.
 
 ## 7. Risks
 
