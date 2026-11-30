@@ -51,3 +51,33 @@ jobs:
           git diff --exit-code -- src/shared/api/schema.d.ts
       - run: pnpm test
       - run: pnpm build
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          push: false
+          tags: dm-companion-live:local
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Start the app
+        run: docker compose --profile app up -d --no-build
+      - name: Smoke test
+        run: |
+          for i in $(seq 1 45); do curl -fs http://localhost:8080/health && break; sleep 2; done
+          curl -fs http://localhost:8080/health | grep -qx Healthy
+          curl -fs http://localhost:8080/ | grep -q '<div id="root">'
+          curl -fs http://localhost:8080/api/auth/providers | grep -q '"dev":true'
+          curl -fs -X POST -H 'Content-Type: application/json' -d '{"displayName":"CI"}' http://localhost:8080/dev/login
+      - name: App logs
+        if: failure()
+        run: docker compose --profile app logs app
+      - name: Stop
+        if: always()
+        run: docker compose --profile app down -v
