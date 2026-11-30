@@ -131,4 +131,25 @@ describe('Templates', () => {
     const copy = requests.find((r) => r.method === 'POST')!;
     expect(new URL(copy.url).searchParams.get('lang')).toBe('en');
   });
+
+  it('leaves edit mode when switching to another cached template', async () => {
+    const captain: Template = { ...veteran, id: 'dddddddd-0000-0000-0000-000000000002', name: 'Capitán' };
+    server.use(
+      http.get('/api/monsters/templates', () => HttpResponse.json([veteran, captain])),
+      http.get(`/api/monsters/templates/${veteran.id}`, () => HttpResponse.json(veteran)),
+      http.get(`/api/monsters/templates/${captain.id}`, () => HttpResponse.json(captain)),
+    );
+    const { user } = renderRoute(`/monsters/templates/${veteran.id}?tab=templates`);
+    await screen.findByRole('article');
+    await user.click(await screen.findByRole('link', { name: /Capitán/ }));
+    await screen.findByRole('heading', { name: 'Capitán' });
+    await user.click(screen.getByRole('link', { name: /Bandido veterano/ }));
+    await user.click(await screen.findByRole('button', { name: 'Edit' }));
+    expect(screen.getByRole('form', { name: 'Edit' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('link', { name: /Capitán/ }));
+
+    expect(screen.queryByRole('form', { name: 'Edit' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Capitán' })).toBeInTheDocument();
+  });
 });

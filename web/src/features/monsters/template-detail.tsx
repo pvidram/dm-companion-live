@@ -35,7 +35,7 @@ function NewTemplate() {
 
 function ExistingTemplate({ id }: { id: string }) {
   const template = useTemplate(id);
-  return <QueryState query={template}>{(data) => <TemplateView template={data} />}</QueryState>;
+  return <QueryState query={template}>{(data) => <TemplateView key={data.id} template={data} />}</QueryState>;
 }
 
 function TemplateView({ template }: { template: Template }) {
