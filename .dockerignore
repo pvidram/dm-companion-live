@@ -1,0 +1,15 @@
+.git
+.github
+.superpowers
+.config
+docs
+**/bin
+**/obj
+**/node_modules
+**/TestResults
+src/DmCompanionLive.Api/wwwroot
+tests
+tools
+*.md
+docker-compose.yml
+Dockerfile
