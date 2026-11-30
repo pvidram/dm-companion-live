@@ -74,7 +74,12 @@ jobs:
           curl -fs http://localhost:8080/health | grep -qx Healthy
           curl -fs http://localhost:8080/ | grep -q '<div id="root">'
           curl -fs http://localhost:8080/api/auth/providers | grep -q '"dev":true'
-          curl -fs -X POST -H 'Content-Type: application/json' -d '{"displayName":"CI"}' http://localhost:8080/dev/login
+          # Dev sign-in, then an unaccented SRD search must find the accented monster (needs ICU in the image).
+          # The cookie is Secure, so it is sent by hand instead of through a cookie jar over plain http.
+          cookie=$(curl -fs -D - -o /dev/null -X POST -H 'Content-Type: application/json' -d '{"displayName":"CI"}' http://localhost:8080/dev/login \
+            | tr -d '\r' | sed -n 's/^[Ss]et-[Cc]ookie: \([^;]*\).*/\1/p' | head -1)
+          test -n "$cookie"
+          curl -fs -H "Cookie: $cookie" 'http://localhost:8080/api/srd/monsters?q=dragon%20rojo&lang=es' | grep -q 'Dragón rojo adulto'
       - name: App logs
         if: failure()
         run: docker compose --profile app logs app

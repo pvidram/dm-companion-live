@@ -21,9 +21,10 @@ Out of scope: everything in 5b, multi-architecture images (amd64 only), image si
 |---|---|---|
 | `web` | `node:24` | Enables pnpm through Corepack (the version comes from `packageManager` in `web/package.json`), `pnpm install --frozen-lockfile`, `pnpm build`. Vite writes to `src/DmCompanionLive.Api/wwwroot`. |
 | `build` | `mcr.microsoft.com/dotnet/sdk:10.0` | Restores the API project first (only `*.csproj`, `Directory.Build.props`, `global.json` copied, for layer caching), then copies the sources and the `wwwroot` from `web`, and runs `dotnet publish src/DmCompanionLive.Api -c Release -o /app`. |
-| `final` | `mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled` | Copies `/app`. Non-root (the chiseled default user), port 8080, `ENTRYPOINT ["dotnet", "DmCompanionLive.Api.dll"]`. |
+| `final` | `mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra` | Copies `/app` and `LICENSE` + `NOTICE.md` (to `/app/licenses/`). Non-root (the chiseled default user), port 8080, `ENTRYPOINT ["dotnet", "DmCompanionLive.Api.dll"]`. |
 
 - OCI labels (`org.opencontainers.image.source`, `.description`, `.licenses`) come from the release workflow, not the Dockerfile.
+- **`chiseled-extra`, not plain `chiseled`.** The app needs ICU for accent-insensitive SRD search (`string.Normalize(FormD)`); plain chiseled is globalization-invariant and does nothing to non-ASCII, so "dragon rojo" would stop finding "Dragón rojo adulto". `-extra` adds ICU and tzdata, still no shell and non-root. The CI smoke test asserts it. Deviation from the original plan.
 - **No `HEALTHCHECK` in the image.** The general spec §9 asked for one, but the chiseled image has no shell or curl to run it. Health is checked by the orchestrator (Container Apps probes in 5b) and by the CI smoke test. Rejected: a larger base image only to have curl, and a custom health-check binary.
 - The SPA is built inside the image; the image does not depend on a `wwwroot` built on the host.
 

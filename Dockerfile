@@ -21,10 +21,13 @@ COPY src/ src/
 COPY --from=web /repo/src/DmCompanionLive.Api/wwwroot src/DmCompanionLive.Api/wwwroot
 RUN dotnet publish src/DmCompanionLive.Api/DmCompanionLive.Api.csproj -c Release --no-restore -o /app
 
-# 3. Runtime: chiseled (no shell, non-root). Health is checked by the orchestrator, not a HEALTHCHECK.
-FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled AS final
+# 3. Runtime: chiseled-extra (no shell, non-root). The "extra" flavour ships ICU: plain chiseled runs in
+# globalization-invariant mode, where string.Normalize does nothing and accent-insensitive SRD search breaks.
+# Health is checked by the orchestrator, not a HEALTHCHECK.
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra AS final
 WORKDIR /app
 COPY --from=build /app ./
+COPY LICENSE NOTICE.md /app/licenses/
 ENV ASPNETCORE_HTTP_PORTS=8080
 EXPOSE 8080
 ENTRYPOINT ["dotnet", "DmCompanionLive.Api.dll"]
