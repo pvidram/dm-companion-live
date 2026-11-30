@@ -23,9 +23,9 @@ Out of scope (Plan 4b or Plan 5): combat screens, player screens, hub client, PW
 
 ## 3. Architecture
 
-Same origin: in production Kestrel serves the built SPA from `wwwroot` with a fallback to `index.html` for client routes; in development the Vite dev server proxies `/api`, `/dev`, `/signin-google`, `/hubs` and `/health` to the API. Rejected: hosting the SPA on another origin (needs CORS with credentials and `SameSite=None`).
+Same origin: in production Kestrel serves the built SPA from `wwwroot` with a fallback to `index.html` for client routes; in development the Vite dev server proxies `/api`, `/dev`, `/hubs`, `/health`, `/openapi` and `/signin-google` to the API. Rejected: hosting the SPA on another origin (needs CORS with credentials and `SameSite=None`).
 
-`web/` (pnpm, Vite, React 19, TypeScript strict, React Router, Tailwind CSS + shadcn/ui):
+`web/` (pnpm, Vite, React 19, TypeScript strict, React Router, Tailwind CSS, shadcn-style primitives, hand-written):
 
 | Folder | Responsibility |
 |---|---|
