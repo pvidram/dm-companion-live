@@ -93,3 +93,17 @@ Playwright E2E is Plan 4c.
 5. Frontend: "Add monster" dialog and StatBlock `useId`.
 6. Frontend: player join and play screens.
 7. Docs: README, general spec, carry-over.
+
+## 8. Refinements found while planning
+
+These complete §2–§5; where they differ, this section wins.
+
+1. **Existing session tests.** One live session per table breaks two tests that start two sessions on one table: `SessionsTests.A_table_can_run_several_sessions` becomes "a second start answers 409 `SessionAlreadyActive`, and starting again after `End` succeeds"; `A_join_code_collision_is_retried_with_a_new_code` uses a second table.
+2. **Claimer name.** `Combatant` gains `ClaimedByName` (nullable column, EF migration) and `DmCombatantView` gains `ClaimedByName`; `Claim` sets it and `ReleaseClaim` clears it together with `ClaimedBy`. The DM list shows "claimed by Name" from it.
+3. **Guest join over plain `fetch`.** The shared REST client fetches an antiforgery token before every `/api` POST and that endpoint is DM-only, so the player's `POST /api/sessions/{code}/join` uses a small typed `fetch` (types from `openapi.json`), with the same ProblemDetails → `errorMessageKey` mapping.
+4. **Guest token expiry.** `GuestTokens.Read` also returns the token's expiry, and `GuestTokenHandler` sets `AuthenticationProperties.ExpiresUtc` on the ticket, so `CloseOnAuthenticationExpiration` can close the connection.
+5. **Error codes.** `SessionAlreadyActive` is added to `DomainErrorCode` (the existing exception handler maps it to 409; it also reaches the hub error-code enum). Renaming a non-monster and releasing an unclaimed character fail with `InvalidState`.
+6. **Condition names.** `Condition` is a flags enum, so OpenAPI does not list its values; the client keeps the 15 condition names in one hand-written constant (with a unit test against the server's names as listed in the domain).
+7. **Player log wording.** Players receive `Healed` and `TempHpSet` about monsters without `amount`; `formatLogEntry` has amount-less variants for them. `CombatantRenamed` and `ClaimReleased` are visible to players (the rename only when the monster is visible).
+8. **Fake hub in frontend tests.** The connection is created through a factory provided by a React context (`CombatConnectionProvider`, default: the real SignalR connection); `renderRoute` accepts a fake factory, so screens are tested without a network connection (MSW keeps `onUnhandledFrame: 'error'`).
+9. **Package versions.** `@microsoft/signalr` 11.0.0 (released 2026-11-10) and `qrcode.react` 4.2.0 (peer range includes React 19).
