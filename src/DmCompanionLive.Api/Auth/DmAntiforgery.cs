@@ -6,8 +6,9 @@ namespace DmCompanionLive.Api.Auth;
 /// <summary>
 /// Antiforgery for the DM's cookie session. Every state-changing <c>/api</c> request made with the DM
 /// cookie must carry the request token in <see cref="HeaderName"/>, unless its endpoint opts out with
-/// <c>DisableAntiforgery()</c>. SameSite=Lax, JSON-only bodies and no CORS already block cross-site
-/// form posts; this is defence in depth against future changes (a form endpoint, a CORS policy).
+/// <c>DisableAntiforgery()</c>. The auth cookie's SameSite=Lax (<c>dmcl.auth</c>; the csrf cookie is
+/// Strict), JSON-only bodies and no CORS already block cross-site form posts; this is defence in
+/// depth against future changes (a form endpoint, a CORS policy).
 /// </summary>
 public static class DmAntiforgery
 {

@@ -36,12 +36,14 @@ Findings from the Plan 1 reviews that were deliberately deferred. Each later pla
 - Numbering visible monsters ignores hidden ones, so names can repeat after a Reveal (Plan 4: allow renaming).
 - SRD search has no typo tolerance (in-memory prefix/substring match).
 - Favourites whose slug disappears after a new SRD import are skipped silently, never deleted.
-- Templates copy stats into combat: editing a template does not change monsters already added (Plan 4 must say so in the UI).
-- Footer and About page attribution (Plan 4).
+- Templates copy stats into combat: editing a template does not change monsters already added (Plan 4b must say so on the combat add-monster screen).
+- Footer and About page attribution (Plan 4: footer done in Plan 4a; About page in Plan 4b).
 
 ## Plan 4a — deferred
 - Dark 'candlelight' palette: only the light parchment tokens exist (Plan 4b, where play happens in low light).
 - The Google button is shown even when Google sign-in is not configured (the link then 404s): expose the enabled providers (e.g. `GET /api/auth/providers`).
 - Combat screens (DM and player), hub client, PWA and Playwright E2E (Plan 4b).
 - Renaming monsters in combat and a DM `ReleaseClaim` command (Plan 4b, from Plan 2/3 carry-over).
+- About page with the SRD attribution and sources, linked from the footer (Plan 4b; the footer attribution is done in Plan 4a).
+- Notice on the combat add-monster screen that templates copy their stats, so editing a template does not change monsters already added (Plan 4b, from Plan 3 carry-over).
 - System fonts only (Georgia/system-ui); a bundled display font is optional polish.

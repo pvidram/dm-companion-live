@@ -95,7 +95,7 @@ SignalR hub `/hubs/combat` (one group per session):
 
 - Vite, React 19, TypeScript strict, React Router, Tailwind CSS, React Hook Form + Zod, sonner and lucide-react. UI primitives are hand-written in the shadcn style (Radix). The visual identity is the parchment style (see the Plan 4a design).
 - The SPA is served by the API (same origin; the Vite dev server proxies to the API in development).
-- Feature folders: `src/features/{auth,tables,monsters,srd,combat}`, `src/shared/{api,ui,i18n}`.
+- Feature folders: `src/features/{auth,tables,monsters}` (the SRD browser lives in `monsters`; `combat` arrives in Plan 4b), `src/shared/{api,ui,i18n}` (the stat block is in `src/shared/ui`).
 - REST client typed from OpenAPI (`openapi-typescript` + `openapi-fetch`), cached with TanStack Query. The types come from the committed `web/openapi.json` (pinned by a contract test), not downloaded at build time.
 - `useCombatHub` hook owns the SignalR connection, sends commands with `expectedVersion`, writes snapshots into a Zustand store; components only read the store.
 - Routes: `/` landing; `/tables`, `/tables/:id` (DM); `/monsters` (SRD search, favourites, templates); `/combat/:code` (DM: initiative list, combatant panel, log, join code + QR); `/join`, `/play/:code` (player, mobile-first: turn strip, "your turn" banner, own PC card with large HP buttons and conditions).
