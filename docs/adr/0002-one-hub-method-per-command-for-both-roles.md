@@ -21,5 +21,5 @@ Chosen: one method per command. The domain authorizes every command: the DM may 
 ### Consequences
 
 * Good: the authorization rule exists once, in the domain, and is covered by domain tests.
-* Good: the hub surface is smaller and the web client needs one code path.
+* Good: the hub surface is smaller.
 * Bad: the hub does not tell by its shape what each role may call; that is only visible in the domain rules.
