@@ -6,17 +6,44 @@ The online, multi-user companion to [dm-companion](https://github.com/pvidram/dm
 
 ## Stack
 
-ASP.NET Core 10 · EF Core + PostgreSQL · SignalR · React + TypeScript (planned) · xUnit + Testcontainers.
+ASP.NET Core 10 · EF Core + PostgreSQL · SignalR · React 19 + TypeScript (Vite, Tailwind, TanStack Query) · xUnit + Testcontainers.
 
 ## Run locally
 
-Requirements: .NET SDK from `global.json`, Docker.
+Requirements: .NET SDK from `global.json`, Docker, Node 24 and pnpm 11.
 
 ```bash
 docker compose up -d db
-dotnet run --project src/DmCompanionLive.Api
-# API docs: http://localhost:5198/scalar/v1 · dev sign-in: POST /dev/login { "displayName": "..." }
+dotnet run --project src/DmCompanionLive.Api        # API on http://localhost:5198 (docs: /scalar/v1)
+pnpm --dir web install
+pnpm --dir web dev                                  # web app on http://localhost:5173, proxies /api, /dev, /hubs, /health (also /openapi, /signin-google)
 ```
+
+Open http://localhost:5173 and use "Sign in (dev)". `pnpm --dir web build` writes the app into `src/DmCompanionLive.Api/wwwroot` (git-ignored), from where the API serves it on its own origin. Dev sign-in is also available without the web app: `POST /dev/login { "displayName": "..." }`.
+
+## Web app
+
+The SPA lives in `web/`:
+
+- `web/src/shared`: API client, i18n (EN/ES), UI primitives and the stat block.
+- `web/src/features/{auth,tables,monsters}`: one folder per feature.
+- `web/src/app`: providers, router and layout.
+
+The API contract is `web/openapi.json`, pinned by an integration test. After changing endpoints run:
+
+```bash
+UPDATE_OPENAPI=1 dotnet test tests/DmCompanionLive.Api.IntegrationTests --filter OpenApiContractTests
+pnpm --dir web api:types
+```
+
+Antiforgery: every state-changing `/api` call made with the DM cookie needs the `X-CSRF-TOKEN` header, with the token from `GET /api/auth/antiforgery`. The web client does it and retries once on `code: "Antiforgery"`.
+
+Routes:
+
+- `/`
+- `/tables`, `/tables/:id`
+- `/monsters` (`?tab=srd|favorites|templates&q=&page=`)
+- `/monsters/srd/:slug`, `/monsters/templates/:id`
 
 ## Real-time combat
 
@@ -76,6 +103,8 @@ The authorized redirect URI is `https://<host>/signin-google`. Login starts at `
 
 ```bash
 dotnet test DmCompanionLive.slnx   # integration tests start PostgreSQL with Testcontainers (Docker required)
+pnpm --dir web test                # Vitest + Testing Library + MSW
+pnpm --dir web lint
 ```
 
 ## License
