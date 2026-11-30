@@ -141,6 +141,8 @@ public class PermissionsTests
             ["Reveal"] = () => session.Reveal(player, lyra, Now),
             ["Remove"] = () => session.Remove(player, lyra, Now),
             ["End"] = () => session.End(player, Now),
+            ["RenameCombatant"] = () => session.RenameCombatant(player, lyra, "Lyra the Bold", Now),
+            ["ReleaseClaim"] = () => session.ReleaseClaim(player, lyra, Now),
         };
 
         foreach (var (name, command) in commands)

@@ -1070,6 +1070,12 @@
             ],
             "format": "uuid"
           },
+          "claimedByName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "initiativeBonus": {
             "type": "integer",
             "format": "int32"
@@ -1629,6 +1635,12 @@
                         "string"
                       ],
                       "format": "uuid"
+                    },
+                    "claimedByName": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
                     },
                     "initiativeBonus": {
                       "type": "integer",

@@ -59,6 +59,13 @@ public sealed class CombatHub(
             await Groups.AddToGroupAsync(Context.ConnectionId, CombatGroups.Dm(session.Id));
         }
 
+        // A DM may switch sessions on one connection: stop the previous one's broadcasts. A guest token
+        // opens a single session, so a guest can only re-join the same one.
+        if (JoinedSessionId is { } previous && previous != session.Id)
+        {
+            await Groups.RemoveFromGroupAsync(Context.ConnectionId, CombatGroups.Dm(previous));
+        }
+
         Context.Items[SessionKey] = session.Id;
         return await SnapshotAsync(session, identity.Actor);
     }
@@ -142,6 +149,14 @@ public sealed class CombatHub(
 
     public Task<CommandResult> Claim(Guid combatantId, int expectedVersion) =>
         Run(expectedVersion, (s, actor, now) => s.Claim(actor, combatantId, now));
+
+    /// <summary>DM only, monsters only. <paramref name="name"/> is nullable so null answers <c>InvalidValue</c>.</summary>
+    public Task<CommandResult> RenameCombatant(Guid combatantId, string? name, int expectedVersion) =>
+        Run(expectedVersion, (s, actor, now) => s.RenameCombatant(actor, combatantId, name, now));
+
+    /// <summary>DM only, claimed player characters only: the character can be claimed again.</summary>
+    public Task<CommandResult> ReleaseClaim(Guid combatantId, int expectedVersion) =>
+        Run(expectedVersion, (s, actor, now) => s.ReleaseClaim(actor, combatantId, now));
 
     private async Task<CommandResult> Run(int expectedVersion, Action<CombatSession, Actor, DateTimeOffset> command)
     {

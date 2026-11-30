@@ -310,6 +310,60 @@ public sealed class CombatHubCommandTests(PostgresFixture postgres) : IAsyncLife
     }
 
     [Fact]
+    public async Task The_dm_renames_a_monster_and_players_see_the_new_name()
+    {
+        var (dm, code) = await DmWithSessionAsync("Lyra");
+        var ana = await PlayerAsync(code, "Ana");
+        var lyra = Id(dm.Joined, "Lyra");
+        var version = Accepted(await dm.Hub.InvokeAsync<CommandResult>("AddMonster", Monster("Orc", 15, 13), dm.Joined.Dm!.Version));
+        var orc = Id(await dm.Snapshots.WaitForAsync(v => Version(v) == version), "Orc");
+
+        (await dm.Hub.InvokeAsync<CommandResult>("RenameCombatant", lyra, "Lyra the Bold", version)).Error.Should().Be("InvalidState");
+        (await dm.Hub.InvokeAsync<CommandResult>("RenameCombatant", orc, null, version)).Error.Should().Be("InvalidValue");
+        (await ana.Hub.InvokeAsync<CommandResult>("RenameCombatant", orc, "Mine", version)).Error.Should().Be("NotAllowed");
+        version = Accepted(await dm.Hub.InvokeAsync<CommandResult>("RenameCombatant", orc, "Orc chief", version));
+
+        Combatant(await dm.Snapshots.WaitForAsync(v => Version(v) == version), "Orc chief")
+            .GetProperty("id").GetGuid().Should().Be(orc);
+        Combatant(await ana.Snapshots.WaitForAsync(v => Version(v) == version), "Orc chief")
+            .GetProperty("id").GetGuid().Should().Be(orc);
+        await ana.Log.WaitForAsync(entries => entries.EnumerateArray().Any(e => e.GetProperty("type").GetString() == "CombatantRenamed"));
+        var renamed = Pushed(ana.Log.All.SelectMany(m => m.EnumerateArray()), "CombatantRenamed");
+        (renamed.GetProperty("name").GetString(), renamed.GetProperty("previousName").GetString())
+            .Should().Be(("Orc chief", "Orc"));
+    }
+
+    [Fact]
+    public async Task The_dm_sees_who_claimed_a_character_and_can_release_it_for_another_player()
+    {
+        var (dm, code) = await DmWithSessionAsync("Lyra", "Torvald");
+        var ana = await PlayerAsync(code, "Ana");
+        var bea = await PlayerAsync(code, "Bea");
+        var lyra = Id(dm.Joined, "Lyra");
+        var torvald = Id(dm.Joined, "Torvald");
+        var version = Accepted(await ana.Hub.InvokeAsync<CommandResult>("Claim", lyra, dm.Joined.Dm!.Version));
+        Combatant(await dm.Snapshots.WaitForAsync(v => Version(v) == version), "Lyra")
+            .GetProperty("claimedByName").GetString().Should().Be("Ana");
+
+        (await dm.Hub.InvokeAsync<CommandResult>("ReleaseClaim", torvald, version)).Error.Should().Be("InvalidState");
+        (await ana.Hub.InvokeAsync<CommandResult>("ReleaseClaim", lyra, version)).Error.Should().Be("NotAllowed");
+        version = Accepted(await dm.Hub.InvokeAsync<CommandResult>("ReleaseClaim", lyra, version));
+
+        var dmLyra = Combatant(await dm.Snapshots.WaitForAsync(v => Version(v) == version), "Lyra");
+        dmLyra.GetProperty("claimedBy").ValueKind.Should().Be(JsonValueKind.Null);
+        dmLyra.GetProperty("claimedByName").ValueKind.Should().Be(JsonValueKind.Null);
+        var anaLyra = Combatant(await ana.Snapshots.WaitForAsync(v => Version(v) == version), "Lyra");
+        (anaLyra.GetProperty("isClaimed").GetBoolean(), anaLyra.GetProperty("isMine").GetBoolean()).Should().Be((false, false));
+        await ana.Log.WaitForAsync(entries => entries.EnumerateArray().Any(e => e.GetProperty("type").GetString() == "ClaimReleased"));
+        Pushed(ana.Log.All.SelectMany(m => m.EnumerateArray()), "ClaimReleased")
+            .GetProperty("guestName").GetString().Should().Be("Ana");
+
+        version = Accepted(await bea.Hub.InvokeAsync<CommandResult>("Claim", lyra, version));
+        Combatant(await dm.Snapshots.WaitForAsync(v => Version(v) == version), "Lyra")
+            .GetProperty("claimedByName").GetString().Should().Be("Bea");
+    }
+
+    [Fact]
     public async Task Nothing_can_be_done_after_the_combat_ends()
     {
         var (dm, _) = await DmWithSessionAsync("Lyra");

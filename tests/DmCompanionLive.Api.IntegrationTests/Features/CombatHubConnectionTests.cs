@@ -1,8 +1,12 @@
 using System.Text.Json;
+using DmCompanionLive.Api.Auth;
 using DmCompanionLive.Api.Features.Combat;
 using DmCompanionLive.Api.IntegrationTests.Infrastructure;
 using DmCompanionLive.Domain.Combat;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.SignalR.Client;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 
 namespace DmCompanionLive.Api.IntegrationTests.Features;
 
@@ -90,6 +94,68 @@ public sealed class CombatHubConnectionTests(PostgresFixture postgres)
 
         (await hub.InvokeAsync<SnapshotResult>("Join", other.JoinCode)).Error.Should().Be(CombatErrors.SessionNotFound);
         (await hub.InvokeAsync<SnapshotResult>("Join", mine.JoinCode)).Succeeded.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task A_dm_who_joins_another_session_stops_receiving_the_first_one()
+    {
+        var dm = await postgres.Factory.CreateDmAsync();
+        var first = await dm.Http.CreateSessionAsync("Lyra");
+        var second = await dm.Http.CreateSessionAsync("Torvald");
+        await using var moving = await postgres.Factory.ConnectAsync(cookie: dm.Cookie);
+        await using var staying = await postgres.Factory.ConnectAsync(cookie: dm.Cookie);
+        var received = new Inbox<DmView>(moving, "DmSnapshot");
+        var stayingJoined = await staying.InvokeAsync<SnapshotResult>("Join", first.JoinCode);
+        (await moving.InvokeAsync<SnapshotResult>("Join", first.JoinCode)).Succeeded.Should().BeTrue();
+        var movingJoined = await moving.InvokeAsync<SnapshotResult>("Join", second.JoinCode);
+
+        var onFirst = await staying.InvokeAsync<CommandResult>("RollMonsterInitiative", stayingJoined.Dm!.Version);
+        var onSecond = await moving.InvokeAsync<CommandResult>("RollMonsterInitiative", movingJoined.Dm!.Version);
+
+        onFirst.Succeeded.Should().BeTrue();
+        onSecond.Succeeded.Should().BeTrue();
+        // Messages to one connection arrive in order: a broadcast of the first session would come before this one.
+        await received.WaitForAsync(v => v.SessionId == second.SessionId && v.Version == onSecond.Version);
+        received.All.Should().OnlyContain(v => v.SessionId == second.SessionId);
+    }
+
+    [Fact]
+    public async Task A_failed_join_keeps_the_session_already_joined()
+    {
+        var dm = await postgres.Factory.CreateDmAsync();
+        var session = await dm.Http.CreateSessionAsync("Lyra");
+        await using var hub = await postgres.Factory.ConnectAsync(cookie: dm.Cookie);
+        var joined = await hub.InvokeAsync<SnapshotResult>("Join", session.JoinCode);
+
+        (await hub.InvokeAsync<SnapshotResult>("Join", "ZZZZZ2")).Error.Should().Be(CombatErrors.SessionNotFound);
+
+        var snapshot = await hub.InvokeAsync<SnapshotResult>("GetSnapshot");
+        snapshot.Dm!.SessionId.Should().Be(joined.Dm!.SessionId);
+    }
+
+    [Fact]
+    public async Task A_guest_connection_closes_when_its_token_expires()
+    {
+        var dm = await postgres.Factory.CreateDmAsync();
+        var session = await dm.Http.CreateSessionAsync("Lyra");
+        // Data Protection checks expiry against the real clock, so the token is issued "in the past",
+        // with the app's own keys, to expire ten seconds from now.
+        var issuedEarlier = new FakeTimeProvider(DateTimeOffset.UtcNow - GuestTokens.Lifetime + TimeSpan.FromSeconds(10));
+        var token = new GuestTokens(postgres.Factory.Services.GetRequiredService<IDataProtectionProvider>(), issuedEarlier)
+            .Issue(new GuestTicket(session.SessionId, Guid.NewGuid(), "Ana"));
+        await using var hub = await postgres.Factory.ConnectAsync(guestToken: token);
+        var closed = new TaskCompletionSource();
+        hub.Closed += _ =>
+        {
+            closed.TrySetResult();
+            return Task.CompletedTask;
+        };
+
+        (await hub.InvokeAsync<SnapshotResult>("Join", session.JoinCode)).Succeeded.Should().BeTrue();
+
+        // Sooner than the 15 s keep-alive ping would notice; generous margins keep a slow CI from failing.
+        await closed.Task.WaitAsync(TimeSpan.FromSeconds(20));
+        hub.State.Should().Be(HubConnectionState.Disconnected);
     }
 
     [Fact]

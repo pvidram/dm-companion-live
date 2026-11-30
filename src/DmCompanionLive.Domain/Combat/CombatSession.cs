@@ -211,8 +211,44 @@ public sealed class CombatSession
             throw new DomainException(DomainErrorCode.AlreadyHasCharacter, "You already control a character.");
         }
 
-        character.ClaimBy(guest.GuestId);
+        character.ClaimBy(guest.GuestId, guest.Name);
         Record(actor, now, "CharacterClaimed", character);
+    }
+
+    /// <summary>
+    /// The DM renames a monster, e.g. to tell apart two that share a name after a Reveal. Player
+    /// characters keep the name of their table character.
+    /// </summary>
+    public void RenameCombatant(Actor actor, Guid combatantId, string? name, DateTimeOffset now)
+    {
+        EnsureOpen(now);
+        EnsureDm(actor);
+        var target = Find(combatantId);
+        if (target.Kind != CombatantKind.Monster)
+        {
+            throw new DomainException(DomainErrorCode.InvalidState, "Only monsters can be renamed.");
+        }
+
+        var newName = Names.Validate(name);
+        var previousName = target.Name;
+        target.Rename(newName);
+        Record(actor, now, "CombatantRenamed", target, ("previousName", previousName));
+    }
+
+    /// <summary>The DM frees a claimed player character, e.g. when a player left or claimed the wrong one.</summary>
+    public void ReleaseClaim(Actor actor, Guid combatantId, DateTimeOffset now)
+    {
+        EnsureOpen(now);
+        EnsureDm(actor);
+        var target = Find(combatantId);
+        if (target.Kind != CombatantKind.Pc || target.ClaimedBy is null)
+        {
+            throw new DomainException(DomainErrorCode.InvalidState, "Only a claimed player character can be released.");
+        }
+
+        (string Key, object Value)[] data = target.ClaimedByName is { } guestName ? [("guestName", guestName)] : [];
+        target.ReleaseClaim();
+        Record(actor, now, "ClaimReleased", target, data);
     }
 
     public void SetConditions(Actor actor, Guid combatantId, Condition conditions, DateTimeOffset now)
