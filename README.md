@@ -37,7 +37,9 @@ docker compose --profile app up --build
 
 Open http://localhost:8080 and use "Sign in (dev)". The container runs in Production; dev sign-in is on only because the compose file sets `Auth__DevLogin__Enabled=true`. The DM cookie is `Secure`, which browsers accept on `http://localhost`.
 
-Every push to `main` publishes the image to GitHub Container Registry as `ghcr.io/pvidram/dm-companion-live` (`latest` and `sha-<commit>`; version tags `v*` also get `<major>.<minor>.<patch>`). To run it without the compose file you need a PostgreSQL database:
+Warning: dev sign-in lets anyone sign in under any name. Never enable it on a public deployment unless it is a throwaway demo.
+
+Every push to `main` publishes the image to GitHub Container Registry as `ghcr.io/pvidram/dm-companion-live` (`latest` and `sha-<commit>`; version tags `v*` also get `<major>.<minor>.<patch>` and `<major>.<minor>`). To run it without the compose file you need a PostgreSQL database:
 
 ```bash
 docker run -p 8080:8080 \
