@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
-import { sessionKey } from '@/features/auth/session';
+import { providersKey, sessionKey } from '@/features/auth/session';
 import { type Api, createApi } from '@/shared/api/client';
 import { ApiError } from '@/shared/api/errors';
 
@@ -12,7 +12,7 @@ function retryServerErrors(failureCount: number, error: unknown): boolean {
 export function signedOut(queryClient: QueryClient, api?: Api): void {
   api?.resetToken();
   queryClient.removeQueries({
-    predicate: (query) => !['session', 'auth-providers'].includes(String(query.queryKey[0])),
+    predicate: (query) => !['session', providersKey[0]].includes(String(query.queryKey[0])),
   });
   queryClient.setQueryData(sessionKey, null);
 }

@@ -37,6 +37,8 @@ export const providersKey = ['auth-providers'] as const;
 /**
  * The sign-in methods the server offers. Also the wake-up check: a scaled-to-zero server can take a
  * while to answer, so it retries for about a minute (`healthPolicy`).
+ * Unlike the old `/health` check it does not touch the database, so a database outage shows up on
+ * `/api/auth/me` or at sign-in instead.
  */
 export function useAuthProviders() {
   const api = useApi();
