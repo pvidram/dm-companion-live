@@ -99,6 +99,15 @@ describe('Templates', () => {
 
     await expect.poll(() => router.state.location.pathname).toBe('/monsters');
     expect(router.state.location.search).toBe('?tab=templates');
+    const deleteAt = requests.findIndex((r) => r.method === 'DELETE');
+    expect(deleteAt).toBeGreaterThanOrEqual(0);
+    // the deleted template's detail must not be refetched (404) after the DELETE
+    const refetches = requests
+      .slice(deleteAt)
+      .filter(
+        (r) => r.method === 'GET' && new URL(r.url).pathname === `/api/monsters/templates/${veteran.id}`,
+      );
+    expect(refetches).toHaveLength(0);
   });
 
   it('copies an SRD monster into a new template', async () => {
