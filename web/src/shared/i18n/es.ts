@@ -29,6 +29,7 @@ export const es: Messages = {
     retry: 'Reintentar',
     google: 'Entrar con Google',
     dev: 'Entrar (dev)',
+    noSignIn: 'El inicio de sesión no está configurado en este servidor.',
     expired: 'Tu sesión caducó o el combate ya no existe. Entra de nuevo para seguir dirigiéndolo.',
   },
   tables: {

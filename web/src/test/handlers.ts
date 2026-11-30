@@ -6,7 +6,7 @@ import { server } from './server';
 export const me: Me = { id: '11111111-1111-1111-1111-111111111111', displayName: 'Ana' };
 
 export const defaultHandlers = [
-  http.get('/health', () => new HttpResponse('Healthy')),
+  http.get('/api/auth/providers', () => HttpResponse.json({ google: true, dev: true })),
   http.get('/api/auth/me', () => HttpResponse.json(me)),
   http.get('/api/auth/antiforgery', () => HttpResponse.json({ token: 'token-1' })),
   http.get('/api/tables', () => HttpResponse.json([])),

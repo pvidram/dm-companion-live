@@ -8,11 +8,11 @@ function retryServerErrors(failureCount: number, error: unknown): boolean {
   return failureCount < 2 && !(error instanceof ApiError && error.status < 500);
 }
 
-/** After any 401 the DM is signed out: forget everything but the health check. */
+/** After any 401 the DM is signed out: forget everything but the session and the sign-in methods. */
 export function signedOut(queryClient: QueryClient, api?: Api): void {
   api?.resetToken();
   queryClient.removeQueries({
-    predicate: (query) => !['session', 'health'].includes(String(query.queryKey[0])),
+    predicate: (query) => !['session', 'auth-providers'].includes(String(query.queryKey[0])),
   });
   queryClient.setQueryData(sessionKey, null);
 }

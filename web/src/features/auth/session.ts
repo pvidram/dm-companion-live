@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 import { useApi } from '@/shared/api/context';
 import { ApiError, readProblemCode, unwrap } from '@/shared/api/errors';
-import type { Me } from '@/shared/api/types';
+import type { AuthProviders, Me } from '@/shared/api/types';
 import { notifyError } from '@/shared/ui/toast';
 
 export const sessionKey = ['session'] as const;
@@ -32,25 +32,31 @@ export function useSession({ enabled = true }: { enabled?: boolean } = {}) {
 /** About 60 s of retries before the landing page admits the server cannot be reached (tests shorten it). */
 export const healthPolicy = { retries: 60, delayMs: 1000 };
 
-/** Resolves once `/health` answers: a scaled-to-zero server can take a while to wake up. */
-export function useServerHealth() {
+export const providersKey = ['auth-providers'] as const;
+
+/**
+ * The sign-in methods the server offers. Also the wake-up check: a scaled-to-zero server can take a
+ * while to answer, so it retries for about a minute (`healthPolicy`).
+ */
+export function useAuthProviders() {
+  const api = useApi();
   return useQuery({
-    queryKey: ['health'],
+    queryKey: providersKey,
     staleTime: Infinity,
     retry: healthPolicy.retries,
     retryDelay: healthPolicy.delayMs,
-    queryFn: async () => {
-      const response = await fetch(new URL('/health', window.location.origin));
-      if (!response.ok) {
+    queryFn: async (): Promise<AuthProviders> => {
+      const { data, response } = await api.GET('/api/auth/providers');
+      if (!response.ok || !data) {
         throw new ApiError(response.status, null);
       }
 
-      return true;
+      return data;
     },
   });
 }
 
-/** Development only: `/dev/login` exists only in Development and test environments. */
+/** Dev sign-in: only offered when the server says so (`/api/auth/providers`). */
 export function useDevSignIn() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -77,7 +83,7 @@ export function useSignOut() {
   const navigate = useNavigate();
   const clearLocalSession = () => {
     api.resetToken();
-    queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== 'health' });
+    queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== providersKey[0] });
     queryClient.setQueryData(sessionKey, null);
     void navigate('/');
   };

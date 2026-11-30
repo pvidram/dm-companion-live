@@ -3,12 +3,12 @@ import { Navigate, useLocation } from 'react-router';
 import { LanguageSwitch } from '@/app/language-switch';
 import { Button } from '@/shared/ui/button';
 import { ServerError } from '@/shared/ui/server-error';
-import { useDevSignIn, useServerHealth, useSession } from './session';
+import { useDevSignIn, useAuthProviders, useSession } from './session';
 
 export function LandingPage() {
   const { t } = useTranslation();
-  const health = useServerHealth();
-  const session = useSession({ enabled: health.isSuccess });
+  const providers = useAuthProviders();
+  const session = useSession({ enabled: providers.isSuccess });
   const devSignIn = useDevSignIn();
   const notice = (useLocation().state as { notice?: string } | null)?.notice;
 
@@ -29,24 +29,29 @@ export function LandingPage() {
         </p>
       ) : null}
       <hr className="w-full border-t-2 border-rule" />
-      {health.isSuccess ? (
+      {providers.isSuccess ? (
         <div className="flex flex-col items-center gap-3">
-          <Button asChild>
-            <a href="/api/auth/google/login?returnUrl=%2Ftables">{t('landing.google')}</a>
-          </Button>
-          {import.meta.env.DEV ? (
+          {providers.data.google ? (
+            <Button asChild>
+              <a href="/api/auth/google/login?returnUrl=%2Ftables">{t('landing.google')}</a>
+            </Button>
+          ) : null}
+          {providers.data.dev ? (
             <Button variant="outline" onClick={() => devSignIn.mutate()} disabled={devSignIn.isPending}>
               {t('landing.dev')}
             </Button>
           ) : null}
+          {!providers.data.google && !providers.data.dev ? (
+            <p className="text-muted-foreground">{t('landing.noSignIn')}</p>
+          ) : null}
           <ServerError error={devSignIn.error} />
         </div>
-      ) : health.isError ? (
+      ) : providers.isError ? (
         <div className="flex flex-col items-center gap-3">
           <p role="alert" className="text-destructive">
             {t('landing.serverDown')}
           </p>
-          <Button variant="outline" onClick={() => void health.refetch()}>
+          <Button variant="outline" onClick={() => void providers.refetch()}>
             {t('landing.retry')}
           </Button>
         </div>

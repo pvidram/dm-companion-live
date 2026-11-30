@@ -27,6 +27,7 @@ export const en = {
     retry: 'Retry',
     google: 'Sign in with Google',
     dev: 'Sign in (dev)',
+    noSignIn: 'Sign-in is not configured on this server.',
     expired: 'Your session expired or the combat is gone. Sign in again to keep running it.',
   },
   tables: {
