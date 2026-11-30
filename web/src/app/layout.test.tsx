@@ -15,6 +15,22 @@ describe('AppLayout', () => {
     expect(screen.getByText('Ana')).toBeInTheDocument();
   });
 
+  it('shows the SRD attribution in both languages', async () => {
+    const { user } = renderRoute('/tables');
+
+    expect(
+      await screen.findByText(/System Reference Document 5\.2\.1.*Creative Commons Attribution 4\.0/),
+    ).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Language' }), 'es');
+
+    expect(
+      screen.getByText(
+        /documento de referencia del sistema 5\.2\.1.*reconocimiento 4\.0 de Creative Commons/,
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('switches the language', async () => {
     const { user } = renderRoute('/tables');
 

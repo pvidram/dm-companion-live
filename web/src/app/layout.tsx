@@ -49,6 +49,9 @@ export function AppLayout() {
       <main className="mx-auto max-w-6xl px-4 py-6">
         <Outlet />
       </main>
+      <footer className="mx-auto max-w-6xl px-4 py-4 text-xs text-muted-foreground">
+        <p>{t('app.srdAttribution')}</p>
+      </footer>
       <nav
         aria-label={t('app.mobileNav')}
         className="fixed inset-x-0 bottom-0 flex border-t-2 border-rule bg-muted sm:hidden"
