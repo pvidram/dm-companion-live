@@ -28,6 +28,11 @@ describe('errorMessageKey', () => {
     [new ApiError(400, 'SomethingNew'), 'errors.unknown'],
     [new TypeError('Failed to fetch'), 'errors.network'],
     ['nonsense', 'errors.unknown'],
+    ['NotYourCharacter', 'errors.NotYourCharacter'],
+    ['SessionAlreadyActive', 'errors.SessionAlreadyActive'],
+    ['HubError', 'errors.unknown'],
+    [new ApiError(409, 'SessionEnded'), 'errors.SessionEnded'],
+    [new ApiError(429, null), 'errors.tooManyRequests'],
   ])('maps %o to %s', (error, key) => {
     expect(errorMessageKey(error)).toBe(key);
   });

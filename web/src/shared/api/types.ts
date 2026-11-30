@@ -1,4 +1,4 @@
-import type { paths } from './schema';
+import type { components, paths } from './schema';
 
 type Json<R> = R extends { content: { 'application/json': infer B } } ? B : never;
 type Responses<P extends keyof paths, M extends keyof paths[P]> = paths[P][M] extends { responses: infer R }
@@ -30,3 +30,19 @@ export type SrdSummary = SrdSearchResult['items'][number];
 export type SrdMonster = ResponseBody<'/api/srd/monsters/{slug}', 'get'>;
 export type Template = ResponseBody<'/api/monsters/templates/{id}', 'get'>;
 export type TemplateInput = RequestBody<'/api/monsters/templates', 'post'>;
+
+type Schemas = components['schemas'];
+
+export type DmView = Schemas['DmView'];
+export type DmCombatant = DmView['combatants'][number];
+export type PlayerView = Schemas['PlayerView'];
+export type PlayerCombatant = PlayerView['combatants'][number];
+export type HpBand = Schemas['HpBand'];
+export type LogEntry = Schemas['LogEntryDto'];
+export type SnapshotResult = Schemas['SnapshotResult'];
+export type CommandResult = Schemas['CommandResult'];
+export type AddMonsterInput = Schemas['AddMonsterInput'];
+export type MonsterSourceInput = Schemas['MonsterSourceInput'];
+export type CustomMonsterInput = Schemas['CustomMonsterInput'];
+/** Every error code a hub call can answer: the domain's plus `SessionNotFound` and `NotJoined`. */
+export type CombatErrorCode = Schemas['CombatErrorCode'];

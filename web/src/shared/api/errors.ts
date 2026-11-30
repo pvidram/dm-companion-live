@@ -6,8 +6,21 @@ const KNOWN_CODES = new Set([
   'Conflict',
   'NotAllowed',
   'Antiforgery',
+  // Hub error codes (the combat hub answers with them as plain strings) and the ones /join and the session
+  // endpoints add.
+  'NotYourCharacter',
+  'SessionEnded',
+  'SessionNotActive',
+  'InvalidState',
+  'CombatantNotFound',
+  'AlreadyClaimed',
+  'AlreadyHasCharacter',
+  'NoCombatants',
+  'SessionExpired',
+  'SessionAlreadyActive',
+  'SessionNotFound',
+  'NotJoined',
 ]);
-
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string | null;
@@ -46,8 +59,12 @@ export async function unwrap<T>(
   return data as T;
 }
 
-/** The i18n key of the message to show for an error. */
+/** The i18n key of the message to show for an error: an `ApiError`, a hub error code or anything else. */
 export function errorMessageKey(error: unknown): string {
+  if (typeof error === 'string') {
+    return KNOWN_CODES.has(error) ? `errors.${error}` : 'errors.unknown';
+  }
+
   if (error instanceof ApiError) {
     if (error.code && KNOWN_CODES.has(error.code)) {
       return `errors.${error.code}`;
@@ -55,6 +72,10 @@ export function errorMessageKey(error: unknown): string {
 
     if (error.status === 404) {
       return 'errors.NotFound';
+    }
+
+    if (error.status === 429) {
+      return 'errors.tooManyRequests';
     }
 
     return error.status >= 500 ? 'errors.server' : 'errors.unknown';
