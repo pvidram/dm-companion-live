@@ -46,7 +46,7 @@ var joinPermits = builder.Configuration.GetValue("RateLimiting:JoinPermitsPerMin
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    // Per client address. Behind a reverse proxy this needs ForwardedHeaders (Plan 5).
+    // Per client address. Behind a reverse proxy this needs ForwardedHeaders (Plan 5b).
     options.AddPolicy(JoinSessionEndpoint.RateLimitPolicy, http => RateLimitPartition.GetFixedWindowLimiter(
         http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = joinPermits, Window = TimeSpan.FromMinutes(1) }));
