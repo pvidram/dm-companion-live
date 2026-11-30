@@ -20,6 +20,10 @@ public sealed class ExceptionMappingTests
         DomainExceptionHandler.StatusFor(DomainErrorCode.SessionExpired).Should().Be(410);
 
     [Fact]
+    public void A_second_live_session_on_a_table_is_a_conflict() =>
+        DomainExceptionHandler.StatusFor(DomainErrorCode.SessionAlreadyActive).Should().Be(409);
+
+    [Fact]
     public void Other_exceptions_are_left_to_the_default_handler() =>
         DomainExceptionHandler.CodeFor(new InvalidOperationException()).Should().BeNull();
 }
