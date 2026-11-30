@@ -47,7 +47,12 @@ public sealed class MonsterTemplatesTests(PostgresFixture postgres)
         var created = await CreatedAsync(await client.PostAsJsonAsync("/api/monsters/templates", Veteran));
         created.Should().BeEquivalentTo(new
         {
-            Name = "Bandido veterano", MaxHp = 30, Ac = 14, InitiativeBonus = 3, HpFormula = "4d8+12", Notes = "Lleva una ballesta.",
+            Name = "Bandido veterano",
+            MaxHp = 30,
+            Ac = 14,
+            InitiativeBonus = 3,
+            HpFormula = "4d8+12",
+            Notes = "Lleva una ballesta.",
         });
 
         var update = await client.PutAsJsonAsync(
@@ -57,7 +62,11 @@ public sealed class MonsterTemplatesTests(PostgresFixture postgres)
         var list = (await client.GetFromJsonAsync<List<TemplateDto>>("/api/monsters/templates", TestJson.Options))!;
         list.Should().ContainSingle().Which.Should().BeEquivalentTo(new
         {
-            created.Id, Name = "Capitán bandido", MaxHp = 52, HpFormula = (string?)null, Notes = string.Empty,
+            created.Id,
+            Name = "Capitán bandido",
+            MaxHp = 52,
+            HpFormula = (string?)null,
+            Notes = string.Empty,
         });
 
         (await client.DeleteAsync($"/api/monsters/templates/{created.Id}")).StatusCode.Should().Be(HttpStatusCode.NoContent);
@@ -102,7 +111,12 @@ public sealed class MonsterTemplatesTests(PostgresFixture postgres)
 
         copy.Should().BeEquivalentTo(new
         {
-            Name = "Oso lechuza", MaxHp = 59, Ac = 13, InitiativeBonus = 1, HpFormula = "7d10+21", Notes = string.Empty,
+            Name = "Oso lechuza",
+            MaxHp = 59,
+            Ac = 13,
+            InitiativeBonus = 1,
+            HpFormula = "7d10+21",
+            Notes = string.Empty,
         });
         missing.StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await CodeAsync(missing)).Should().Be("MonsterNotFound");
