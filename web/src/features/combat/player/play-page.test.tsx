@@ -193,6 +193,18 @@ describe('Player screen', () => {
     await waitFor(() => expect(field).toHaveValue(4));
   });
 
+  it('shows the server initiative again once the combat starts, dropping an unsent draft', async () => {
+    const { hub, user } = openPlay(withMine({ status: 'Lobby', currentTurnId: null }));
+    const field = await screen.findByLabelText('Initiative');
+    await user.clear(field);
+    await user.type(field, '9');
+
+    act(() => hub.connection.emit('PlayerSnapshot', withMine({ version: 6 })));
+
+    await waitFor(() => expect(field).toBeDisabled());
+    expect(field).toHaveValue(mine.initiative);
+  });
+
   it('disables the commands while one is in flight or the connection is not live', async () => {
     const { hub, user } = openPlay(withMine());
     await screen.findByText('20 / 20');
