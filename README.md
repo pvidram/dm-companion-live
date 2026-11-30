@@ -27,6 +27,28 @@ pnpm --dir web dev                                  # web app on http://localhos
 
 Open http://localhost:5173 and use "Sign in (dev)". `pnpm --dir web build` writes the app into `src/DmCompanionLive.Api/wwwroot` (git-ignored), from where the API serves it on its own origin. Dev sign-in is also available without the web app: `POST /dev/login { "displayName": "..." }`.
 
+## Run with Docker
+
+Requirements: Docker. This builds the production image and starts it with PostgreSQL:
+
+```bash
+docker compose --profile app up --build
+```
+
+Open http://localhost:8080 and use "Sign in (dev)". The container runs in Production; dev sign-in is on only because the compose file sets `Auth__DevLogin__Enabled=true`. The DM cookie is `Secure`, which browsers accept on `http://localhost`.
+
+Every push to `main` publishes the image to GitHub Container Registry as `ghcr.io/pvidram/dm-companion-live` (`latest` and `sha-<commit>`; version tags `v*` also get `<major>.<minor>.<patch>`). To run it without the compose file you need a PostgreSQL database:
+
+```bash
+docker run -p 8080:8080 \
+  -e ConnectionStrings__Postgres="Host=...;Database=...;Username=...;Password=..." \
+  -e Database__MigrateOnStartup=true \
+  -e Auth__DevLogin__Enabled=true \
+  ghcr.io/pvidram/dm-companion-live:latest
+```
+
+Google sign-in needs `Authentication__Google__ClientId` and `Authentication__Google__ClientSecret`.
+
 ## Web app
 
 The SPA lives in `web/`:

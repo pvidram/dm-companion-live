@@ -134,8 +134,10 @@ SignalR hub `/hubs/combat` (one group per session):
 
 ## 9. Infrastructure, CI/CD and cost
 
+Plan 5a (image, Compose, CI smoke test, GHCR) and Plan 5b (Bicep, deploy, OIDC, `docs/deploy.md`) split this section; see `2026-11-30-plan-5a-container-image-design.md`.
+
 - **Local:** `docker-compose.yml` (Postgres 17 + app; `e2e` profile). Dev loop: `dotnet watch` + `pnpm dev` with Vite proxy to the API.
-- **Image:** multi-stage Dockerfile (node build → .NET publish → `aspnet` chiseled, non-root), `HEALTHCHECK` on `/health`.
+- **Image:** multi-stage Dockerfile (node build → .NET publish → `aspnet` chiseled, non-root), no HEALTHCHECK (the chiseled image has no shell; health is checked by the orchestrator and the CI smoke test — Plan 5a).
 - **Production target (prepared, not deployed):**
   - Azure Container Apps (Consumption, scale 0–1, HTTPS ingress, sticky sessions) via Bicep in `infra/`; secrets (Neon connection strings, Google OAuth) as Container App secrets passed as parameters.
   - PostgreSQL on **Neon free tier** (region close to the Azure region); app uses the pooled connection, migrations use the direct connection.

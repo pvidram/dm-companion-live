@@ -29,6 +29,8 @@ Review findings that are deliberately postponed go in the **carry-over file** ([
 - Domain tests hold most of the rules and are written first.
 - API integration tests use `WebApplicationFactory` and a real PostgreSQL started by Testcontainers, so **Docker must be running**.
 - CI (`.github/workflows/ci.yml`) runs on every pull request and on `main`: the `backend` job checks formatting (`dotnet format --verify-no-changes`), builds and runs `dotnet test`; the `web` job runs lint, checks that the generated API types match `openapi.json`, runs Vitest and builds the app.
+- The `docker` CI job builds the production image and smoke-tests it with Docker Compose (`/health`, the SPA, `/api/auth/providers`, dev sign-in). Run it locally with `docker compose --profile app up --build`.
+- `.github/workflows/release.yml` publishes the image to GHCR on every push to `main` and on `v*` tags.
 - Dependabot (`.github/dependabot.yml`) opens weekly pull requests for NuGet, npm and GitHub Actions updates.
 - The API contract is `web/openapi.json`, pinned by an integration test ([ADR 0007](docs/adr/0007-pin-the-openapi-contract-and-generate-web-types.md)). After changing endpoints:
 
