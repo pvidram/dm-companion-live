@@ -18,7 +18,7 @@ export interface RenderRouteOptions {
 
 /** The whole app at `path`, with a fresh cache, no retries and (when given) a fake hub. */
 export function renderRoute(
-  path: string,
+  path: string | { pathname: string; state: unknown },
   { connectionFactory = refuseConnections }: RenderRouteOptions = {},
 ) {
   const { queryClient, api } = createAppContext();

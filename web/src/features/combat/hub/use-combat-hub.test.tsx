@@ -14,6 +14,7 @@ import {
   playerSnapshot,
   snapshotFailure,
 } from '@/test/combat-fixtures';
+import { i18n } from '@/shared/i18n';
 import { createFakeHub } from '@/test/fake-hub';
 import { readGuest, saveGuest } from '../guest-identity';
 import { CombatConnectionProvider } from './combat-connection-provider';
@@ -123,7 +124,7 @@ describe('useCombatHub', () => {
     await user.click(screen.getByRole('button', { name: 'next' }));
 
     await waitFor(() => expect(text('version')).toBe('7'));
-    expect(error.mock.calls[0]?.[0]).toBe('Somebody changed this first. Reload and try again.');
+    expect(error.mock.calls[0]?.[0]).toBe('Someone else changed this first. Try again.');
   });
 
   it('re-fetches the snapshot when the hub call throws (a broadcast can fail after the commit)', async () => {
@@ -169,6 +170,31 @@ describe('useCombatHub', () => {
     expect(hub.callsTo('GetSnapshot')).toHaveLength(0);
   });
 
+  it('does not write a late Join of a disposed connection to the store', async () => {
+    const hub = createFakeHub();
+    const releases: ((value: unknown) => void)[] = [];
+    hub.reply('Join', () => new Promise((resolve) => releases.push(resolve)));
+    const router = createMemoryRouter([{ path: '/play', element: <Probe /> }], { initialEntries: ['/play'] });
+    render(
+      <CombatConnectionProvider factory={hub.factory}>
+        <RouterProvider router={router} />
+      </CombatConnectionProvider>,
+    );
+    await waitFor(() => expect(hub.callsTo('Join')).toHaveLength(1));
+
+    // The language changes: the effect re-runs with a new connection while the old Join is pending.
+    await act(async () => {
+      await i18n.changeLanguage('es');
+    });
+    await waitFor(() => expect(hub.connections).toHaveLength(2));
+    expect(hub.connections[0]?.stopped).toBe(true);
+    await waitFor(() => expect(hub.callsTo('Join')).toHaveLength(2));
+
+    // The new Join is also pending: resolving the stale one must not make the screen live.
+    await act(async () => releases[0]?.(dmSnapshot(dmView(), [])));
+    expect(screen.getByTestId('connection').textContent).not.toBe('live');
+  });
+
   it('sends the DM to the start page when the connection closes for good', async () => {
     const { hub, router, text } = setup();
     await waitFor(() => expect(text('connection')).toBe('live'));
@@ -177,6 +203,7 @@ describe('useCombatHub', () => {
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/'));
     expect(screen.getByText('start page')).toBeInTheDocument();
+    expect(router.state.location.state).toEqual({ notice: 'expired' });
   });
 
   it('sends a guest to /join with a notice when the connection closes after failed reconnects (the token expired)', async () => {
@@ -227,6 +254,7 @@ describe('useCombatHub', () => {
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/'));
 
+    expect(router.state.location.state).toEqual({ notice: 'expired' });
     expect(hub.callsTo('Join')).toHaveLength(0);
   });
 

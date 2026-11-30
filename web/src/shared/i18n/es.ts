@@ -29,6 +29,7 @@ export const es: Messages = {
     retry: 'Reintentar',
     google: 'Entrar con Google',
     dev: 'Entrar (dev)',
+    expired: 'Tu sesión caducó o el combate ya no existe. Entra de nuevo para seguir dirigiéndolo.',
   },
   tables: {
     title: 'Mesas',
@@ -293,7 +294,7 @@ export const es: Messages = {
     NotFound: 'No encontrado.',
     CharacterNotFound: 'Ese personaje ya no existe.',
     MonsterNotFound: 'Ese monstruo no existe.',
-    Conflict: 'Alguien lo cambió antes. Recarga y vuelve a intentarlo.',
+    Conflict: 'Alguien lo cambió antes. Vuelve a intentarlo.',
     NotAllowed: 'No tienes permiso para hacer eso.',
     Antiforgery: 'La comprobación de tu sesión ha caducado. Vuelve a intentarlo.',
     NotYourCharacter: 'Ese no es tu personaje.',

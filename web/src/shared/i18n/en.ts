@@ -27,6 +27,7 @@ export const en = {
     retry: 'Retry',
     google: 'Sign in with Google',
     dev: 'Sign in (dev)',
+    expired: 'Your session expired or the combat is gone. Sign in again to keep running it.',
   },
   tables: {
     title: 'Tables',
@@ -286,7 +287,7 @@ export const en = {
     NotFound: 'Not found.',
     CharacterNotFound: 'That character no longer exists.',
     MonsterNotFound: 'That monster does not exist.',
-    Conflict: 'Somebody changed this first. Reload and try again.',
+    Conflict: 'Someone else changed this first. Try again.',
     NotAllowed: 'You are not allowed to do that.',
     Antiforgery: 'Your session check expired. Try again.',
     NotYourCharacter: 'That is not your character.',

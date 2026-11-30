@@ -55,7 +55,11 @@ export interface CombatHub {
 }
 
 /** Puts a snapshot answer into the store. Returns the error code when the answer is a failure. */
-function adopt(store: CombatStore, result: SnapshotResult): HubErrorCode | null {
+function adopt(store: CombatStore, result: SnapshotResult, isStale = () => false): HubErrorCode | null {
+  if (isStale()) {
+    return null;
+  }
+
   if (result.error) {
     return result.error as CombatErrorCode;
   }
@@ -101,7 +105,7 @@ export function useCombatHub({ code, guestToken }: { code: string; guestToken?: 
 
     const attemptSync = async (call: () => Promise<SnapshotResult>): Promise<HubErrorCode | null> => {
       try {
-        return adopt(store, await call());
+        return adopt(store, await call(), () => disposed);
       } catch {
         return 'HubError';
       }
@@ -154,13 +158,13 @@ export function useCombatHub({ code, guestToken }: { code: string; guestToken?: 
       if (guestToken) {
         rejectGuest();
       } else {
-        void navigate('/', { replace: true });
+        void navigate('/', { replace: true, state: { notice: 'expired' } });
       }
     });
 
     store.update((current) => ({ ...withConnection(current, 'connecting'), error: null }));
     connection.start().then(
-      () => join(),
+      () => (disposed ? undefined : join()),
       (error: unknown) => {
         if (disposed) {
           return;
@@ -173,7 +177,7 @@ export function useCombatHub({ code, guestToken }: { code: string; guestToken?: 
           if (guestToken) {
             rejectGuest();
           } else {
-            void navigate('/', { replace: true });
+            void navigate('/', { replace: true, state: { notice: 'expired' } });
           }
 
           return;
