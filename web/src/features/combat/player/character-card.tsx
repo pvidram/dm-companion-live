@@ -35,6 +35,10 @@ export function CharacterCard({ me, status, commands, pending }: CharacterCardPr
   const tempValue = parseAmount(temp);
   const initiativeValue = parseInitiative(initiative);
   const inLobby = status === 'Lobby';
+  // Once the combat starts the field is locked: show the server value, not a draft that was never sent.
+  if (!inLobby && initiativeDraft !== null) {
+    setInitiativeDraft(null);
+  }
 
   const sendAmount = async (
     action: (id: string, amount: number) => Promise<CommandOutcome>,
