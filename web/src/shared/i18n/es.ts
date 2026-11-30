@@ -10,6 +10,8 @@ export const es: Messages = {
     mainNav: 'Principal',
     mobileNav: 'Secciones',
     back: 'Volver',
+    srdAttribution:
+      'Esta obra incluye material procedente del documento de referencia del sistema 5.2.1 ("SRD 5.2.1") de Wizards of the Coast LLC, bajo la licencia internacional de atribución/reconocimiento 4.0 de Creative Commons.',
   },
   common: {
     loading: 'Cargando…',
