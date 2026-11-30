@@ -22,6 +22,8 @@
 - Run commands from the repository root (`pnpm --dir web …` for the frontend).
 - Integration tests need Docker. Frontend tests never open a network connection: MSW mocks HTTP (`onUnhandledFrame: 'error'` stays), and the hub is faked through the connection-factory context.
 - The hub stays outside antiforgery (it is not under `/api`).
+- CI (`.github/workflows/ci.yml`, see `CONTRIBUTING.md`) must pass on the PR: job `backend` runs `dotnet format DmCompanionLive.slnx --verify-no-changes` before build and tests (default rules, e.g. one property per line in anonymous object initializers); job `web` runs `pnpm install --frozen-lockfile`, `pnpm lint` (ESLint `--max-warnings=0` + `prettier --check`), checks that `src/shared/api/schema.d.ts` equals what `pnpm api:types` generates from `openapi.json`, then `pnpm test` and `pnpm build`.
+- Before every commit: backend tasks run `~/.claude/bin/heavy.sh dotnet format DmCompanionLive.slnx`; frontend tasks run `pnpm --dir web format` and `~/.claude/bin/heavy.sh pnpm --dir web lint`. Formatting changes to files the task did not otherwise touch go into a separate `style: …` commit, never mixed with logic. Whenever an endpoint or a hub contract type changes, regenerate `web/openapi.json` (`UPDATE_OPENAPI=1 dotnet test tests/DmCompanionLive.Api.IntegrationTests --filter OpenApiContractTests`) and `web/src/shared/api/schema.d.ts` (`pnpm --dir web api:types`) and commit both together.
 
 ## Decisions taken in this plan
 
@@ -6613,6 +6615,13 @@ pnpm --dir web api:types
 ```
 
 ---
+
+## Before opening the PR
+
+1. Update the branch: `git fetch origin && git rebase origin/main`.
+2. Run `~/.claude/bin/heavy.sh dotnet format DmCompanionLive.slnx` and `pnpm --dir web format`; review the diff and commit it on its own as `style: …` if anything changed.
+3. If endpoints or hub contract types changed since the last regeneration: regenerate `web/openapi.json` (`UPDATE_OPENAPI=1 ~/.claude/bin/heavy.sh dotnet test tests/DmCompanionLive.Api.IntegrationTests --filter OpenApiContractTests`) and `pnpm --dir web api:types`; commit both.
+4. Run what CI runs, through the lock: `~/.claude/bin/heavy.sh dotnet format DmCompanionLive.slnx --verify-no-changes`, `~/.claude/bin/heavy.sh dotnet test`, `~/.claude/bin/heavy.sh pnpm --dir web install --frozen-lockfile`, `~/.claude/bin/heavy.sh pnpm --dir web lint`, `pnpm --dir web api:types && git diff --exit-code -- web/src/shared/api/schema.d.ts`, `~/.claude/bin/heavy.sh pnpm --dir web test --maxWorkers=2`, `~/.claude/bin/heavy.sh pnpm --dir web build`.
 
 ## Coverage
 
