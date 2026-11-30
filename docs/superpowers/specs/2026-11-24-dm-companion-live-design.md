@@ -93,19 +93,20 @@ SignalR hub `/hubs/combat` (one group per session):
 
 ## 5. Frontend (`web/`)
 
-- Vite, React 19, TypeScript strict, React Router, Tailwind CSS + shadcn/ui (Radix).
+- Vite, React 19, TypeScript strict, React Router, Tailwind CSS, React Hook Form + Zod, sonner and lucide-react. UI primitives are hand-written in the shadcn style (Radix). The visual identity is the parchment style (see the Plan 4a design).
+- The SPA is served by the API (same origin; the Vite dev server proxies to the API in development).
 - Feature folders: `src/features/{auth,tables,monsters,srd,combat}`, `src/shared/{api,ui,i18n}`.
-- REST client generated from OpenAPI (`openapi-typescript` + `openapi-fetch`), cached with TanStack Query.
+- REST client typed from OpenAPI (`openapi-typescript` + `openapi-fetch`), cached with TanStack Query. The types come from the committed `web/openapi.json` (pinned by a contract test), not downloaded at build time.
 - `useCombatHub` hook owns the SignalR connection, sends commands with `expectedVersion`, writes snapshots into a Zustand store; components only read the store.
 - Routes: `/` landing; `/tables`, `/tables/:id` (DM); `/monsters` (SRD search, favourites, templates); `/combat/:code` (DM: initiative list, combatant panel, log, join code + QR); `/join`, `/play/:code` (player, mobile-first: turn strip, "your turn" banner, own PC card with large HP buttons and conditions).
 - i18n with `i18next` + `react-i18next` (EN/ES, browser detection + switcher); log entries translated client-side from type + params.
-- PWA via `vite-plugin-pwa` (installable; no offline mode).
+- PWA via `vite-plugin-pwa` (installable; no offline mode). The combat routes and the PWA come in Plan 4b.
 - Accessibility: DM keyboard shortcuts (`N` next turn, `D` damage), `aria-live` turn announcements, WCAG AA contrast.
 - Cold start UX: landing shows "waking up the server…" while `/health` responds.
 
 ## 6. Authentication and authorization
 
-- **DM:** ASP.NET Core cookie auth + Google provider. Cookie `HttpOnly`, `Secure`, `SameSite=Lax`. Only Google `sub` + display name stored. Antiforgery token sent as a header by the SPA.
+- **DM:** ASP.NET Core cookie auth + Google provider. Cookie `HttpOnly`, `Secure`, `SameSite=Lax`. Only Google `sub` + display name stored. A global middleware validates every state-changing `/api` request made with the DM cookie (header `X-CSRF-TOKEN`, token from `GET /api/auth/antiforgery`, cookie `dmcl.csrf` HttpOnly SameSite=Strict); endpoints opt out with `DisableAntiforgery()` (only the guest join); a rejection is 400 `code: "Antiforgery"`.
 - **Development / tests:** `/dev/login` creates a fake DM; registered only in `Development` and test environments, never in production.
 - **Guest:** `GuestToken` signed with ASP.NET Core Data Protection (session id + guest id, 12 h expiry), sent as header and via SignalR `accessTokenFactory`, stored in `localStorage` per room code.
 - Join codes: 6 chars from an unambiguous alphabet (no `0/O/1/I`); `/join` rate limited.
@@ -126,8 +127,8 @@ SignalR hub `/hubs/combat` (one group per session):
 - **Integration tests** (`WebApplicationFactory` + Testcontainers PostgreSQL): REST slices with real migrations; optimistic concurrency conflict; SignalR with real `HubConnection` clients (1 DM + 2 players) asserting each receives its view and **players never receive monster HP or hidden combatants**; auth via `/dev/login` and `GuestToken`.
 - **OpenAPI contract test:** generated document must match the committed one.
 - **SrdImport tests:** small fixtures → snapshot of normalized output.
-- **Frontend:** Vitest + Testing Library for components and `useCombatHub` (fake connection: snapshot apply, conflict and reconnect re-fetch); MSW for REST mocks.
-- **E2E (Playwright, docker-compose):** (1) DM dev-login → table + PCs → add SRD monster → start combat; (2) mobile-viewport player joins, claims PC, sees turn, takes damage, DM sees it live (two browser contexts); (3) EN → ES switch in player view.
+- **Frontend:** Vitest + Testing Library + MSW. Plan 4a covers the shared client (antiforgery retry, ProblemDetails), forms, SRD search, favourites, templates and session handling. `useCombatHub` tests (fake connection: snapshot apply, conflict and reconnect re-fetch) move to Plan 4b.
+- **E2E (Playwright, docker-compose; Plan 4b):** (1) DM dev-login → table + PCs → add SRD monster → start combat; (2) mobile-viewport player joins, claims PC, sees turn, takes damage, DM sees it live (two browser contexts); (3) EN → ES switch in player view.
 - Locally, heavy test runs go through the machine's global lock script and are run by subagents.
 
 ## 9. Infrastructure, CI/CD and cost

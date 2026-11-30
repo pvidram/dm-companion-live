@@ -20,8 +20,8 @@ Findings from the Plan 1 reviews that were deliberately deferred. Each later pla
 - `DmUsers.DisplayNameFrom` may split a surrogate pair when truncating; rename `GuestTokenHandler.Scheme` to `SchemeName` (it hides the base `Scheme` property); remove `JoinCode.Normalize` (only tests use it) (opportunistic).
 
 ## Plan 4 (frontend)
-- Assert the ProblemDetails body (`code`) in invalid-input tests; test a blank rename.
-- Antiforgery decision (see Plan 1 notes).
+- Assert the ProblemDetails body (`code`) in invalid-input tests; test a blank rename. (done in Plan 4a)
+- Antiforgery decision (see Plan 1 notes). (done in Plan 4a)
 
 ## Plan 5 (delivery)
 - Persist ASP.NET Core Data Protection keys (cookie and `GuestToken` depend on them; scale-to-zero regenerates them).
@@ -38,3 +38,10 @@ Findings from the Plan 1 reviews that were deliberately deferred. Each later pla
 - Favourites whose slug disappears after a new SRD import are skipped silently, never deleted.
 - Templates copy stats into combat: editing a template does not change monsters already added (Plan 4 must say so in the UI).
 - Footer and About page attribution (Plan 4).
+
+## Plan 4a — deferred
+- Dark 'candlelight' palette: only the light parchment tokens exist (Plan 4b, where play happens in low light).
+- The Google button is shown even when Google sign-in is not configured (the link then 404s): expose the enabled providers (e.g. `GET /api/auth/providers`).
+- Combat screens (DM and player), hub client, PWA and Playwright E2E (Plan 4b).
+- Renaming monsters in combat and a DM `ReleaseClaim` command (Plan 4b, from Plan 2/3 carry-over).
+- System fonts only (Georgia/system-ui); a bundled display font is optional polish.
