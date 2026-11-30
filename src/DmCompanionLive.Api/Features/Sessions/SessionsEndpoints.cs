@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using DmCompanionLive.Api.Auth;
+using DmCompanionLive.Domain;
 using DmCompanionLive.Domain.Combat;
 using DmCompanionLive.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -34,6 +35,12 @@ public static class SessionsEndpoints
         if (table is null)
         {
             return TypedResults.NotFound();
+        }
+
+        // Check-then-insert: the DM is a single user, and a unique index cannot express the 12 h expiry.
+        if (await ActiveSessions.Of(db, table.Id, clock.GetUtcNow()).AnyAsync(ct))
+        {
+            throw new DomainException(DomainErrorCode.SessionAlreadyActive, "This table already has a live combat.");
         }
 
         for (var attempt = 1; ; attempt++)

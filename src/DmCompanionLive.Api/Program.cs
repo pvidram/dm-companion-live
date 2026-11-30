@@ -35,7 +35,11 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
 });
 builder.Services.AddSingleton<IJoinCodeGenerator, RandomJoinCodeGenerator>();
-builder.Services.AddOpenApi(options => options.AddSchemaTransformer<RequiredMembersSchemaTransformer>());
+builder.Services.AddOpenApi(options =>
+{
+    options.AddSchemaTransformer<RequiredMembersSchemaTransformer>();
+    options.AddDocumentTransformer<HubContractDocumentTransformer>();
+});
 builder.Services.AddDmAuthentication(builder.Environment, builder.Configuration);
 builder.Services.AddDmAntiforgery(builder.Environment);
 var joinPermits = builder.Configuration.GetValue("RateLimiting:JoinPermitsPerMinute", 10);

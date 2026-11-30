@@ -1,5 +1,7 @@
 using System.Security.Claims;
 using DmCompanionLive.Api.Auth;
+using DmCompanionLive.Api.Features.Sessions;
+using DmCompanionLive.Domain.Combat;
 using DmCompanionLive.Domain.Tables;
 using DmCompanionLive.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -15,7 +17,10 @@ public static class TablesEndpoints
 
     public sealed record CharacterDto(Guid Id, string Name, int MaxHp, int Ac, int DexModifier);
 
-    public sealed record TableDto(Guid Id, string Name, IReadOnlyList<CharacterDto> Characters);
+    /// <summary>The table's live session, so the DM can go back to it.</summary>
+    public sealed record ActiveSessionDto(string Code, SessionStatus Status);
+
+    public sealed record TableDto(Guid Id, string Name, IReadOnlyList<CharacterDto> Characters, ActiveSessionDto? ActiveSession);
 
     public sealed record TableSummaryDto(Guid Id, string Name, int CharacterCount);
 
@@ -50,14 +55,22 @@ public static class TablesEndpoints
         var table = Table.Create(user.GetDmUserId(), request.Name, clock.GetUtcNow());
         db.Tables.Add(table);
         await db.SaveChangesAsync(ct);
-        return TypedResults.Created($"/api/tables/{table.Id}", ToDto(table));
+        return TypedResults.Created($"/api/tables/{table.Id}", ToDto(table, activeSession: null));
     }
 
     private static async Task<Results<Ok<TableDto>, NotFound>> Get(
-        Guid id, ClaimsPrincipal user, AppDbContext db, CancellationToken ct)
+        Guid id, ClaimsPrincipal user, AppDbContext db, TimeProvider clock, CancellationToken ct)
     {
         var table = await FindOwnedAsync(db, id, user, ct);
-        return table is null ? TypedResults.NotFound() : TypedResults.Ok(ToDto(table));
+        if (table is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        var activeSession = await ActiveSessions.Of(db, table.Id, clock.GetUtcNow())
+            .Select(s => new ActiveSessionDto(s.JoinCode, s.Status))
+            .FirstOrDefaultAsync(ct);
+        return TypedResults.Ok(ToDto(table, activeSession));
     }
 
     private static async Task<Results<NoContent, NotFound>> Rename(
@@ -137,8 +150,8 @@ public static class TablesEndpoints
         return db.Tables.SingleOrDefaultAsync(t => t.Id == id && t.OwnerId == ownerId, ct);
     }
 
-    private static TableDto ToDto(Table table) =>
-        new(table.Id, table.Name, table.Characters.Select(ToDto).ToList());
+    private static TableDto ToDto(Table table, ActiveSessionDto? activeSession) =>
+        new(table.Id, table.Name, table.Characters.Select(ToDto).ToList(), activeSession);
 
     private static CharacterDto ToDto(PlayerCharacter c) => new(c.Id, c.Name, c.MaxHp, c.Ac, c.DexModifier);
 }

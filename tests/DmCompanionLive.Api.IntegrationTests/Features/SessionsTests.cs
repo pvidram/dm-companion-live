@@ -1,11 +1,13 @@
 using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using DmCompanionLive.Api.IntegrationTests.Infrastructure;
 using DmCompanionLive.Api.Features.Sessions;
 using DmCompanionLive.Domain.Combat;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 
 namespace DmCompanionLive.Api.IntegrationTests.Features;
 
@@ -15,6 +17,10 @@ public sealed class SessionsTests(PostgresFixture postgres)
     private sealed record TableDto(Guid Id, string Name);
 
     private sealed record SessionCreatedDto(Guid SessionId, string JoinCode);
+
+    private sealed record ActiveSessionDto(string Code, SessionStatus Status);
+
+    private sealed record TableWithSessionDto(Guid Id, ActiveSessionDto? ActiveSession);
 
     [Theory]
     [InlineData("ZZZZZ2")]
@@ -27,7 +33,7 @@ public sealed class SessionsTests(PostgresFixture postgres)
     }
 
     [Fact]
-    public async Task A_table_can_run_several_sessions()
+    public async Task A_table_runs_one_live_session_at_a_time()
     {
         var client = await postgres.Factory.CreateDmClientAsync();
         var table = await CreateTableWithLyraAsync(client);
@@ -36,8 +42,52 @@ public sealed class SessionsTests(PostgresFixture postgres)
         var second = await client.PostAsync($"/api/tables/{table.Id}/sessions", null);
 
         first.StatusCode.Should().Be(HttpStatusCode.Created);
-        second.StatusCode.Should().Be(HttpStatusCode.Created);
-        first.Headers.Location.Should().NotBe(second.Headers.Location);
+        second.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        JsonDocument.Parse(await second.Content.ReadAsStringAsync()).RootElement.GetProperty("code").GetString()
+            .Should().Be("SessionAlreadyActive");
+
+        var created = (await first.Content.ReadFromJsonAsync<SessionCreatedDto>(TestJson.Options))!;
+        await postgres.ChangeSessionAsync(created.SessionId, s => s.End(new Actor.Dm(s.OwnerId), DateTimeOffset.UtcNow));
+        var afterEnd = await client.PostAsync($"/api/tables/{table.Id}/sessions", null);
+
+        afterEnd.StatusCode.Should().Be(HttpStatusCode.Created);
+        afterEnd.Headers.Location.Should().NotBe(first.Headers.Location);
+    }
+
+    [Fact]
+    public async Task The_table_shows_its_live_session_until_the_combat_ends()
+    {
+        var client = await postgres.Factory.CreateDmClientAsync();
+        var table = await CreateTableWithLyraAsync(client);
+        (await GetTableAsync(client, table.Id)).ActiveSession.Should().BeNull();
+
+        var created = (await (await client.PostAsync($"/api/tables/{table.Id}/sessions", null))
+            .Content.ReadFromJsonAsync<SessionCreatedDto>(TestJson.Options))!;
+        (await GetTableAsync(client, table.Id)).ActiveSession
+            .Should().Be(new ActiveSessionDto(created.JoinCode, SessionStatus.Lobby));
+
+        await postgres.ChangeSessionAsync(created.SessionId, s => s.Start(new Actor.Dm(s.OwnerId), DateTimeOffset.UtcNow));
+        (await GetTableAsync(client, table.Id)).ActiveSession
+            .Should().Be(new ActiveSessionDto(created.JoinCode, SessionStatus.Active));
+
+        await postgres.ChangeSessionAsync(created.SessionId, s => s.End(new Actor.Dm(s.OwnerId), DateTimeOffset.UtcNow));
+        (await GetTableAsync(client, table.Id)).ActiveSession.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task An_expired_session_is_not_live_and_a_new_one_can_start()
+    {
+        var clock = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        await using var factory = postgres.Factory.WithWebHostBuilder(builder =>
+            builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(clock)));
+        var client = await factory.CreateDmClientAsync();
+        var table = await CreateTableWithLyraAsync(client);
+        (await client.PostAsync($"/api/tables/{table.Id}/sessions", null)).EnsureSuccessStatusCode();
+
+        clock.Advance(CombatSession.InactivityLimit + TimeSpan.FromMinutes(1));
+
+        (await GetTableAsync(client, table.Id)).ActiveSession.Should().BeNull();
+        (await client.PostAsync($"/api/tables/{table.Id}/sessions", null)).StatusCode.Should().Be(HttpStatusCode.Created);
     }
 
     [Fact]
@@ -47,13 +97,15 @@ public sealed class SessionsTests(PostgresFixture postgres)
         await using var factory = postgres.Factory.WithWebHostBuilder(builder =>
             builder.ConfigureTestServices(services => services.AddSingleton<IJoinCodeGenerator>(codes)));
         var client = await factory.CreateDmClientAsync();
-        var table = await CreateTableWithLyraAsync(client);
-        var taken = (await (await client.PostAsync($"/api/tables/{table.Id}/sessions", null))
+        var first = await CreateTableWithLyraAsync(client);
+        var second = await CreateTableWithLyraAsync(client);
+        var taken = (await (await client.PostAsync($"/api/tables/{first.Id}/sessions", null))
             .Content.ReadFromJsonAsync<SessionCreatedDto>(TestJson.Options))!.JoinCode;
         var fresh = JoinCode.New();
         codes.Enqueue(taken, fresh);
 
-        var response = await client.PostAsync($"/api/tables/{table.Id}/sessions", null);
+        // A second table: one table runs one live session at a time.
+        var response = await client.PostAsync($"/api/tables/{second.Id}/sessions", null);
 
         response.StatusCode.Should().Be(HttpStatusCode.Created);
         (await response.Content.ReadFromJsonAsync<SessionCreatedDto>(TestJson.Options))!.JoinCode.Should().Be(fresh);
@@ -124,6 +176,9 @@ public sealed class SessionsTests(PostgresFixture postgres)
         (await intruder.GetAsync($"/api/sessions/{created.JoinCode}"))
             .StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
+
+    private static async Task<TableWithSessionDto> GetTableAsync(HttpClient client, Guid tableId) =>
+        (await client.GetFromJsonAsync<TableWithSessionDto>($"/api/tables/{tableId}", TestJson.Options))!;
 
     private static async Task<TableDto> CreateTableWithLyraAsync(HttpClient client)
     {

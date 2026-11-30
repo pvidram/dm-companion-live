@@ -754,6 +754,97 @@
   },
   "components": {
     "schemas": {
+      "ActiveSessionDto": {
+        "required": [
+          "code",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/SessionStatus"
+          }
+        }
+      },
+      "AddMonsterInput": {
+        "required": [
+          "count",
+          "rollHp",
+          "isHidden"
+        ],
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "object",
+            "properties": {
+              "srdSlug": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              "templateId": {
+                "type": [
+                  "null",
+                  "string"
+                ],
+                "format": "uuid"
+              },
+              "custom": {
+                "required": [
+                  "initiativeBonus",
+                  "maxHp",
+                  "ac"
+                ],
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": [
+                      "null",
+                      "string"
+                    ]
+                  },
+                  "maxHp": {
+                    "type": "integer",
+                    "format": "int32"
+                  },
+                  "ac": {
+                    "type": "integer",
+                    "format": "int32"
+                  },
+                  "initiativeBonus": {
+                    "type": "integer",
+                    "format": "int32",
+                    "default": 0
+                  },
+                  "hpFormula": {
+                    "type": [
+                      "null",
+                      "string"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32",
+            "default": 1
+          },
+          "rollHp": {
+            "type": "boolean",
+            "default": false
+          },
+          "isHidden": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
       "AntiforgeryTokenResponse": {
         "required": [
           "token"
@@ -828,8 +919,87 @@
           "Monster"
         ]
       },
+      "CombatErrorCode": {
+        "enum": [
+          "NotAllowed",
+          "NotYourCharacter",
+          "SessionEnded",
+          "SessionNotActive",
+          "InvalidState",
+          "CombatantNotFound",
+          "CharacterNotFound",
+          "AlreadyClaimed",
+          "AlreadyHasCharacter",
+          "InvalidValue",
+          "NoCombatants",
+          "SessionExpired",
+          "Conflict",
+          "MonsterNotFound",
+          "SessionAlreadyActive",
+          "SessionNotFound",
+          "NotJoined"
+        ],
+        "type": "string"
+      },
+      "CommandResult": {
+        "required": [
+          "succeeded",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "succeeded": {
+            "type": "boolean"
+          }
+        }
+      },
       "Condition": {
         "type": "string"
+      },
+      "CustomMonsterInput": {
+        "required": [
+          "initiativeBonus",
+          "maxHp",
+          "ac"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "maxHp": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ac": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "initiativeBonus": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          },
+          "hpFormula": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
       },
       "DmCombatantView": {
         "required": [
@@ -959,6 +1129,14 @@
           }
         }
       },
+      "HpBand": {
+        "enum": [
+          "Unhurt",
+          "Wounded",
+          "Bloodied",
+          "Defeated"
+        ]
+      },
       "JoinRequest": {
         "required": [
           "name"
@@ -995,6 +1173,38 @@
           }
         }
       },
+      "LogEntryDto": {
+        "required": [
+          "version",
+          "at",
+          "actor",
+          "type",
+          "parameters"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actor": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "parameters": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "MeResponse": {
         "required": [
           "id",
@@ -1011,12 +1221,264 @@
           }
         }
       },
+      "MonsterSourceInput": {
+        "type": "object",
+        "properties": {
+          "srdSlug": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "templateId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "custom": {
+            "required": [
+              "initiativeBonus",
+              "maxHp",
+              "ac"
+            ],
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              "maxHp": {
+                "type": "integer",
+                "format": "int32"
+              },
+              "ac": {
+                "type": "integer",
+                "format": "int32"
+              },
+              "initiativeBonus": {
+                "type": "integer",
+                "format": "int32",
+                "default": 0
+              },
+              "hpFormula": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              }
+            }
+          }
+        }
+      },
       "MonsterSourceKind": {
         "enum": [
           "None",
           "Srd",
           "Template"
         ]
+      },
+      "PlayerCombatantView": {
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "conditions",
+          "isDefeated",
+          "isClaimed",
+          "isMine"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "enum": [
+              "Pc",
+              "Monster"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "initiative": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "maxHp": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "currentHp": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "tempHp": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "band": {
+            "enum": [
+              "Unhurt",
+              "Wounded",
+              "Bloodied",
+              "Defeated",
+              null
+            ]
+          },
+          "conditions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "isDefeated": {
+            "type": "boolean"
+          },
+          "isClaimed": {
+            "type": "boolean"
+          },
+          "isMine": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PlayerView": {
+        "required": [
+          "sessionId",
+          "status",
+          "round",
+          "version",
+          "combatants"
+        ],
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "enum": [
+              "Lobby",
+              "Active",
+              "Ended"
+            ]
+          },
+          "round": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "currentTurnId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "combatants": {
+            "type": "array",
+            "items": {
+              "required": [
+                "id",
+                "kind",
+                "name",
+                "conditions",
+                "isDefeated",
+                "isClaimed",
+                "isMine"
+              ],
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "kind": {
+                  "enum": [
+                    "Pc",
+                    "Monster"
+                  ]
+                },
+                "name": {
+                  "type": "string"
+                },
+                "initiative": {
+                  "type": [
+                    "null",
+                    "integer"
+                  ],
+                  "format": "int32"
+                },
+                "maxHp": {
+                  "type": [
+                    "null",
+                    "integer"
+                  ],
+                  "format": "int32"
+                },
+                "currentHp": {
+                  "type": [
+                    "null",
+                    "integer"
+                  ],
+                  "format": "int32"
+                },
+                "tempHp": {
+                  "type": [
+                    "null",
+                    "integer"
+                  ],
+                  "format": "int32"
+                },
+                "band": {
+                  "enum": [
+                    "Unhurt",
+                    "Wounded",
+                    "Bloodied",
+                    "Defeated",
+                    null
+                  ]
+                },
+                "conditions": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "isDefeated": {
+                  "type": "boolean"
+                },
+                "isClaimed": {
+                  "type": "boolean"
+                },
+                "isMine": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
       },
       "SessionCreatedDto": {
         "required": [
@@ -1040,6 +1502,315 @@
           "Active",
           "Ended"
         ]
+      },
+      "SnapshotResult": {
+        "required": [
+          "succeeded",
+          "log"
+        ],
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "dm": {
+            "required": [
+              "sessionId",
+              "joinCode",
+              "status",
+              "round",
+              "version",
+              "combatants"
+            ],
+            "type": "object",
+            "properties": {
+              "sessionId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "joinCode": {
+                "type": "string"
+              },
+              "status": {
+                "enum": [
+                  "Lobby",
+                  "Active",
+                  "Ended"
+                ]
+              },
+              "round": {
+                "type": "integer",
+                "format": "int32"
+              },
+              "currentTurnId": {
+                "type": [
+                  "null",
+                  "string"
+                ],
+                "format": "uuid"
+              },
+              "version": {
+                "type": "integer",
+                "format": "int32"
+              },
+              "combatants": {
+                "type": "array",
+                "items": {
+                  "required": [
+                    "id",
+                    "kind",
+                    "name",
+                    "maxHp",
+                    "currentHp",
+                    "tempHp",
+                    "ac",
+                    "conditions",
+                    "isHidden",
+                    "isDefeated",
+                    "initiativeBonus",
+                    "sourceKind"
+                  ],
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "kind": {
+                      "enum": [
+                        "Pc",
+                        "Monster"
+                      ]
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "initiative": {
+                      "type": [
+                        "null",
+                        "integer"
+                      ],
+                      "format": "int32"
+                    },
+                    "maxHp": {
+                      "type": "integer",
+                      "format": "int32"
+                    },
+                    "currentHp": {
+                      "type": "integer",
+                      "format": "int32"
+                    },
+                    "tempHp": {
+                      "type": "integer",
+                      "format": "int32"
+                    },
+                    "ac": {
+                      "type": "integer",
+                      "format": "int32"
+                    },
+                    "conditions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "isHidden": {
+                      "type": "boolean"
+                    },
+                    "isDefeated": {
+                      "type": "boolean"
+                    },
+                    "claimedBy": {
+                      "type": [
+                        "null",
+                        "string"
+                      ],
+                      "format": "uuid"
+                    },
+                    "initiativeBonus": {
+                      "type": "integer",
+                      "format": "int32"
+                    },
+                    "sourceKind": {
+                      "enum": [
+                        "None",
+                        "Srd",
+                        "Template"
+                      ]
+                    },
+                    "sourceId": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "player": {
+            "required": [
+              "sessionId",
+              "status",
+              "round",
+              "version",
+              "combatants"
+            ],
+            "type": "object",
+            "properties": {
+              "sessionId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "status": {
+                "enum": [
+                  "Lobby",
+                  "Active",
+                  "Ended"
+                ]
+              },
+              "round": {
+                "type": "integer",
+                "format": "int32"
+              },
+              "currentTurnId": {
+                "type": [
+                  "null",
+                  "string"
+                ],
+                "format": "uuid"
+              },
+              "version": {
+                "type": "integer",
+                "format": "int32"
+              },
+              "combatants": {
+                "type": "array",
+                "items": {
+                  "required": [
+                    "id",
+                    "kind",
+                    "name",
+                    "conditions",
+                    "isDefeated",
+                    "isClaimed",
+                    "isMine"
+                  ],
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "kind": {
+                      "enum": [
+                        "Pc",
+                        "Monster"
+                      ]
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "initiative": {
+                      "type": [
+                        "null",
+                        "integer"
+                      ],
+                      "format": "int32"
+                    },
+                    "maxHp": {
+                      "type": [
+                        "null",
+                        "integer"
+                      ],
+                      "format": "int32"
+                    },
+                    "currentHp": {
+                      "type": [
+                        "null",
+                        "integer"
+                      ],
+                      "format": "int32"
+                    },
+                    "tempHp": {
+                      "type": [
+                        "null",
+                        "integer"
+                      ],
+                      "format": "int32"
+                    },
+                    "band": {
+                      "enum": [
+                        "Unhurt",
+                        "Wounded",
+                        "Bloodied",
+                        "Defeated",
+                        null
+                      ]
+                    },
+                    "conditions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "isDefeated": {
+                      "type": "boolean"
+                    },
+                    "isClaimed": {
+                      "type": "boolean"
+                    },
+                    "isMine": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "log": {
+            "type": "array",
+            "items": {
+              "required": [
+                "version",
+                "at",
+                "actor",
+                "type",
+                "parameters"
+              ],
+              "type": "object",
+              "properties": {
+                "version": {
+                  "type": "integer",
+                  "format": "int32"
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "actor": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "parameters": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "succeeded": {
+            "type": "boolean"
+          }
+        }
       },
       "SrdMonsterDto": {
         "required": [
@@ -1278,6 +2049,16 @@
             "items": {
               "$ref": "#/components/schemas/CharacterDto"
             }
+          },
+          "activeSession": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ActiveSessionDto"
+              }
+            ]
           }
         }
       },

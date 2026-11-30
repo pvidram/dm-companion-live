@@ -16,6 +16,7 @@ public enum DomainErrorCode
     SessionExpired,
     Conflict,
     MonsterNotFound,
+    SessionAlreadyActive,
 }
 
 public sealed class DomainException(DomainErrorCode code, string message) : Exception(message)

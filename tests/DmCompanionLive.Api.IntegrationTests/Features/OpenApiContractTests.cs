@@ -45,6 +45,71 @@ public sealed class OpenApiContractTests(PostgresFixture postgres)
             .Should().Contain(["id", "name", "maxHp", "ac", "initiativeBonus", "notes"]).And.NotContain("hpFormula");
     }
 
+    [Fact]
+    public async Task Types_that_only_travel_over_the_hub_are_components()
+    {
+        var document = await LiveDocumentAsync();
+        var schemas = document["components"]!["schemas"]!.AsObject();
+
+        schemas.Select(s => s.Key).Should().Contain(
+        [
+            "PlayerView", "PlayerCombatantView", "HpBand", "LogEntryDto", "SnapshotResult", "CommandResult",
+            "AddMonsterInput", "MonsterSourceInput", "CustomMonsterInput", "CombatErrorCode",
+        ]);
+        Names(schemas["CombatErrorCode"]!["enum"]!)
+            .Should().Contain(["NotYourCharacter", "Conflict", "SessionAlreadyActive", "SessionNotFound", "NotJoined"]);
+        Names(schemas["PlayerCombatantView"]!["required"]!)
+            .Should().Contain(["id", "name", "isMine"]).And.NotContain(["currentHp", "band"]);
+        References(document).Select(reference => reference.Split('/')[^1])
+            .Should().OnlyContain(name => schemas.ContainsKey(name), "every $ref must point at a component");
+    }
+
+    [Fact]
+    public async Task A_table_says_which_session_is_live_and_may_have_none()
+    {
+        var document = await LiveDocumentAsync();
+
+        var table = Resolve(document, Json(document, "/api/tables/{id}", "get"));
+
+        table["properties"]!.AsObject().ContainsKey("activeSession").Should().BeTrue();
+        Names(table["required"]!).Should().NotContain("activeSession");
+    }
+
+    private static IEnumerable<string> Names(JsonNode array) => array.AsArray().Select(n => n!.GetValue<string>());
+
+    private static IEnumerable<string> References(JsonNode? node)
+    {
+        switch (node)
+        {
+            case JsonObject obj:
+                foreach (var (key, value) in obj)
+                {
+                    if (key == "$ref" && value is JsonValue reference)
+                    {
+                        yield return reference.GetValue<string>();
+                        continue;
+                    }
+
+                    foreach (var found in References(value))
+                    {
+                        yield return found;
+                    }
+                }
+
+                break;
+            case JsonArray array:
+                foreach (var item in array)
+                {
+                    foreach (var found in References(item))
+                    {
+                        yield return found;
+                    }
+                }
+
+                break;
+        }
+    }
+
     private static JsonNode Json(JsonObject document, string path, string method) =>
         document["paths"]![path]![method]!["responses"]!["200"]!["content"]!["application/json"]!["schema"]!;
 

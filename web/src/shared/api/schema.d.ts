@@ -893,6 +893,39 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ActiveSessionDto: {
+            code: string;
+            status: components["schemas"]["SessionStatus"];
+        };
+        AddMonsterInput: {
+            source?: {
+                srdSlug?: null | string;
+                /** Format: uuid */
+                templateId?: null | string;
+                custom?: {
+                    name?: null | string;
+                    /** Format: int32 */
+                    maxHp: number;
+                    /** Format: int32 */
+                    ac: number;
+                    /**
+                     * Format: int32
+                     * @default 0
+                     */
+                    initiativeBonus: number;
+                    hpFormula?: null | string;
+                };
+            };
+            /**
+             * Format: int32
+             * @default 1
+             */
+            count: number;
+            /** @default false */
+            rollHp: boolean;
+            /** @default false */
+            isHidden: boolean;
+        };
         AntiforgeryTokenResponse: {
             token: string;
         };
@@ -918,7 +951,28 @@ export interface components {
         };
         /** @enum {unknown} */
         CombatantKind: "Pc" | "Monster";
+        /** @enum {string} */
+        CombatErrorCode: "NotAllowed" | "NotYourCharacter" | "SessionEnded" | "SessionNotActive" | "InvalidState" | "CombatantNotFound" | "CharacterNotFound" | "AlreadyClaimed" | "AlreadyHasCharacter" | "InvalidValue" | "NoCombatants" | "SessionExpired" | "Conflict" | "MonsterNotFound" | "SessionAlreadyActive" | "SessionNotFound" | "NotJoined";
+        CommandResult: {
+            error?: null | string;
+            /** Format: int32 */
+            version: number;
+            succeeded: boolean;
+        };
         Condition: string;
+        CustomMonsterInput: {
+            name?: null | string;
+            /** Format: int32 */
+            maxHp: number;
+            /** Format: int32 */
+            ac: number;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            initiativeBonus: number;
+            hpFormula?: null | string;
+        };
         DmCombatantView: {
             /** Format: uuid */
             id: string;
@@ -957,6 +1011,8 @@ export interface components {
             version: number;
             combatants: components["schemas"]["DmCombatantView"][];
         };
+        /** @enum {unknown} */
+        HpBand: "Unhurt" | "Wounded" | "Bloodied" | "Defeated";
         JoinRequest: {
             name: string;
         };
@@ -968,13 +1024,96 @@ export interface components {
             name: string;
             guestToken: string;
         };
+        LogEntryDto: {
+            /** Format: int32 */
+            version: number;
+            /** Format: date-time */
+            at: string;
+            actor: string;
+            type: string;
+            parameters: {
+                [key: string]: string;
+            };
+        };
         MeResponse: {
             /** Format: uuid */
             id: string;
             displayName: string;
         };
+        MonsterSourceInput: {
+            srdSlug?: null | string;
+            /** Format: uuid */
+            templateId?: null | string;
+            custom?: {
+                name?: null | string;
+                /** Format: int32 */
+                maxHp: number;
+                /** Format: int32 */
+                ac: number;
+                /**
+                 * Format: int32
+                 * @default 0
+                 */
+                initiativeBonus: number;
+                hpFormula?: null | string;
+            };
+        };
         /** @enum {unknown} */
         MonsterSourceKind: "None" | "Srd" | "Template";
+        PlayerCombatantView: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {unknown} */
+            kind: "Pc" | "Monster";
+            name: string;
+            /** Format: int32 */
+            initiative?: null | number;
+            /** Format: int32 */
+            maxHp?: null | number;
+            /** Format: int32 */
+            currentHp?: null | number;
+            /** Format: int32 */
+            tempHp?: null | number;
+            /** @enum {unknown} */
+            band?: "Unhurt" | "Wounded" | "Bloodied" | "Defeated" | null;
+            conditions: string[];
+            isDefeated: boolean;
+            isClaimed: boolean;
+            isMine: boolean;
+        };
+        PlayerView: {
+            /** Format: uuid */
+            sessionId: string;
+            /** @enum {unknown} */
+            status: "Lobby" | "Active" | "Ended";
+            /** Format: int32 */
+            round: number;
+            /** Format: uuid */
+            currentTurnId?: null | string;
+            /** Format: int32 */
+            version: number;
+            combatants: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {unknown} */
+                kind: "Pc" | "Monster";
+                name: string;
+                /** Format: int32 */
+                initiative?: null | number;
+                /** Format: int32 */
+                maxHp?: null | number;
+                /** Format: int32 */
+                currentHp?: null | number;
+                /** Format: int32 */
+                tempHp?: null | number;
+                /** @enum {unknown} */
+                band?: "Unhurt" | "Wounded" | "Bloodied" | "Defeated" | null;
+                conditions: string[];
+                isDefeated: boolean;
+                isClaimed: boolean;
+                isMine: boolean;
+            }[];
+        };
         SessionCreatedDto: {
             /** Format: uuid */
             sessionId: string;
@@ -982,6 +1121,94 @@ export interface components {
         };
         /** @enum {unknown} */
         SessionStatus: "Lobby" | "Active" | "Ended";
+        SnapshotResult: {
+            error?: null | string;
+            dm?: {
+                /** Format: uuid */
+                sessionId: string;
+                joinCode: string;
+                /** @enum {unknown} */
+                status: "Lobby" | "Active" | "Ended";
+                /** Format: int32 */
+                round: number;
+                /** Format: uuid */
+                currentTurnId?: null | string;
+                /** Format: int32 */
+                version: number;
+                combatants: {
+                    /** Format: uuid */
+                    id: string;
+                    /** @enum {unknown} */
+                    kind: "Pc" | "Monster";
+                    name: string;
+                    /** Format: int32 */
+                    initiative?: null | number;
+                    /** Format: int32 */
+                    maxHp: number;
+                    /** Format: int32 */
+                    currentHp: number;
+                    /** Format: int32 */
+                    tempHp: number;
+                    /** Format: int32 */
+                    ac: number;
+                    conditions: string[];
+                    isHidden: boolean;
+                    isDefeated: boolean;
+                    /** Format: uuid */
+                    claimedBy?: null | string;
+                    /** Format: int32 */
+                    initiativeBonus: number;
+                    /** @enum {unknown} */
+                    sourceKind: "None" | "Srd" | "Template";
+                    sourceId?: null | string;
+                }[];
+            };
+            player?: {
+                /** Format: uuid */
+                sessionId: string;
+                /** @enum {unknown} */
+                status: "Lobby" | "Active" | "Ended";
+                /** Format: int32 */
+                round: number;
+                /** Format: uuid */
+                currentTurnId?: null | string;
+                /** Format: int32 */
+                version: number;
+                combatants: {
+                    /** Format: uuid */
+                    id: string;
+                    /** @enum {unknown} */
+                    kind: "Pc" | "Monster";
+                    name: string;
+                    /** Format: int32 */
+                    initiative?: null | number;
+                    /** Format: int32 */
+                    maxHp?: null | number;
+                    /** Format: int32 */
+                    currentHp?: null | number;
+                    /** Format: int32 */
+                    tempHp?: null | number;
+                    /** @enum {unknown} */
+                    band?: "Unhurt" | "Wounded" | "Bloodied" | "Defeated" | null;
+                    conditions: string[];
+                    isDefeated: boolean;
+                    isClaimed: boolean;
+                    isMine: boolean;
+                }[];
+            };
+            log: {
+                /** Format: int32 */
+                version: number;
+                /** Format: date-time */
+                at: string;
+                actor: string;
+                type: string;
+                parameters: {
+                    [key: string]: string;
+                };
+            }[];
+            succeeded: boolean;
+        };
         SrdMonsterDto: {
             slug: string;
             name: string;
@@ -1042,6 +1269,7 @@ export interface components {
             id: string;
             name: string;
             characters: components["schemas"]["CharacterDto"][];
+            activeSession?: null | components["schemas"]["ActiveSessionDto"];
         };
         TableRequest: {
             name: string;
