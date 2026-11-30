@@ -11,5 +11,10 @@ src/DmCompanionLive.Api/wwwroot
 tests
 tools
 *.md
+!NOTICE.md
+**/.env*
+**/coverage
+.vs
+.idea
 docker-compose.yml
 Dockerfile
