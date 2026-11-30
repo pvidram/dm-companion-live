@@ -9,6 +9,19 @@ import { server } from '@/test/server';
 const signedOut = http.get('/api/auth/me', () => new HttpResponse(null, { status: 401 }));
 
 describe('LandingPage', () => {
+  it('tells a DM sent back from a combat that the session expired', async () => {
+    server.use(
+      signedOut,
+      http.get('/health', () => new HttpResponse('Healthy')),
+    );
+
+    renderRoute({ pathname: '/', state: { notice: 'expired' } });
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Your session expired or the combat is gone. Sign in again to keep running it.',
+    );
+  });
+
   it('says the server is waking up until /health answers', async () => {
     let calls = 0;
     server.use(

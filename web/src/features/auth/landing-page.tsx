@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Navigate } from 'react-router';
+import { Navigate, useLocation } from 'react-router';
 import { LanguageSwitch } from '@/app/language-switch';
 import { Button } from '@/shared/ui/button';
 import { ServerError } from '@/shared/ui/server-error';
@@ -10,6 +10,7 @@ export function LandingPage() {
   const health = useServerHealth();
   const session = useSession({ enabled: health.isSuccess });
   const devSignIn = useDevSignIn();
+  const notice = (useLocation().state as { notice?: string } | null)?.notice;
 
   if (session.data) {
     return <Navigate to="/tables" replace />;
@@ -22,6 +23,11 @@ export function LandingPage() {
       </div>
       <h1 className="text-5xl text-primary">{t('app.name')}</h1>
       <p className="text-muted-foreground">{t('landing.tagline')}</p>
+      {notice === 'expired' ? (
+        <p role="status" className="rounded-md border border-border bg-card p-3">
+          {t('landing.expired')}
+        </p>
+      ) : null}
       <hr className="w-full border-t-2 border-rule" />
       {health.isSuccess ? (
         <div className="flex flex-col items-center gap-3">
