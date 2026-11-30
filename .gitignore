@@ -35,6 +35,8 @@ bld/
 [Oo]bj/
 [Ll]og/
 [Ll]ogs/
+# The combat log formatter lives in web/src/features/combat/log/ (not a runtime log folder).
+!web/src/features/combat/log/
 
 # Visual Studio 2015/2017 cache/options directory
 .vs/
