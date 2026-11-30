@@ -7,7 +7,7 @@ Recorded retroactively on 2026-11-30 from [the Plan 4a design](../superpowers/sp
 
 ## Context and Problem Statement
 
-DM requests authenticate with a cookie, so state-changing calls need CSRF protection. The auth cookie is `SameSite=Lax`, which was judged not enough on its own once the web app existed.
+DM requests authenticate with a cookie, so state-changing calls need CSRF protection. The auth cookie is `SameSite=Lax`; the Plan 1 carry-over noted that this was to be revisited together with the antiforgery decision.
 
 ## Considered Options
 
@@ -23,4 +23,4 @@ Chosen: the global middleware. The token comes from `GET /api/auth/antiforgery` 
 * Good: a new endpoint is protected without anyone remembering to wire it; only the exceptions are written down.
 * Good: integration tests cover a request without a token, with a token and an exempt route.
 * Bad: every non-browser DM client must fetch and send the token.
-* Bad: the hub connection with the DM cookie is not covered by this middleware and still relies on `SameSite=Lax`.
+* Bad: hub connections made with the DM cookie are not covered by this middleware and rely on `SameSite=Lax` (listed in the Plan 1 carry-over).

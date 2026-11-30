@@ -29,6 +29,6 @@ Chosen: server-authoritative state with full snapshots.
 
 * Good: hidden information never leaves the server, and an integration test with one DM and two players asserts it.
 * Good: all rules live in one place and are unit-tested without a network.
-* Bad: each change sends a whole snapshot, which is acceptable for combats of this size.
+* Bad: each change sends a whole snapshot.
 * Bad: with a single replica, presence and SignalR groups are in memory (documented limit); a second replica would need a backplane.
 * Bad: `PlayerSnapshot.Version` also moves when the DM acts on hidden combatants, so players can see that "something happened" (accepted in [Plan 2](../superpowers/plans/2026-11-24-plan-2-real-time-combat.md)).
