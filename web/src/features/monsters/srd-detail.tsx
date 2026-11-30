@@ -2,6 +2,7 @@ import { useLanguage } from '@/shared/i18n/use-language';
 import { QueryState } from '@/shared/ui/query-state';
 import { StatBlock } from '@/shared/ui/stat-block';
 import { useSrdMonster } from './api';
+import { CopyToTemplateButton } from './copy-to-template-button';
 import { FavoriteButton } from './favorite-button';
 
 export function SrdDetail({ slug }: { slug: string }) {
@@ -20,7 +21,12 @@ export function SrdDetail({ slug }: { slug: string }) {
           abilities={m.abilities}
           details={m.statBlock.details}
           sections={m.statBlock.sections}
-          actions={<FavoriteButton slug={m.slug} isFavorite={m.isFavorite} />}
+          actions={
+            <>
+              <CopyToTemplateButton slug={m.slug} />
+              <FavoriteButton slug={m.slug} isFavorite={m.isFavorite} />
+            </>
+          }
         />
       )}
     </QueryState>
