@@ -89,7 +89,7 @@ app.MapOpenApi();
 app.MapScalarApiReference();
 app.MapHealthChecks("/health");
 
-if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
+if (AuthSetup.IsDevLoginEnabled(app.Environment, app.Configuration))
 {
     app.MapDevLogin();
 }
