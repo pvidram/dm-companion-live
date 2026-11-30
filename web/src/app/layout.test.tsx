@@ -54,6 +54,18 @@ describe('AppLayout', () => {
     expect(logout?.headers.get('X-CSRF-TOKEN')).toBe('token-1');
   });
 
+  it('stays signed in and shows an error when the logout request fails', async () => {
+    server.use(http.post('/api/auth/logout', () => new HttpResponse(null, { status: 500 })));
+    const { user, router } = renderRoute('/tables');
+
+    await user.click(await screen.findByRole('button', { name: 'Sign out' }));
+
+    expect(await screen.findByText('The server had a problem. Try again in a moment.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
+    expect(screen.getByText('Ana')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/tables');
+  });
+
   it('fetches a fresh antiforgery token after signing out and in again', async () => {
     server.use(
       http.post('/api/auth/logout', () => new HttpResponse(null, { status: 204 })),
