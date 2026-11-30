@@ -10,7 +10,7 @@ Every piece of work is a numbered **plan** (Plan 1 backend foundation, Plan 2 re
 2. **Design spec** in [`docs/superpowers/specs`](docs/superpowers/specs). The first one is the [general design](docs/superpowers/specs/2026-11-24-dm-companion-live-design.md); later ones refine it and say which sections they replace.
 3. **Implementation plan** in [`docs/superpowers/plans`](docs/superpowers/plans): tasks with exact files, tests and commands.
 4. **Test-first implementation**, task by task, with a review after each task or group of tasks.
-5. **One pull request per plan** from `feature/plan-N-<description>`, merged when CI is green. Never commit to `main` directly.
+5. **One pull request per plan** from `feature/plan-N-<description>`, merged when CI is green. Plan 1 (the backend foundation) went straight to `main` before this rule; since then only small documentation fixes do.
 
 Review findings that are deliberately postponed go in the **carry-over file** ([`plan-1-carryover.md`](docs/superpowers/plans/2026-11-24-plan-1-carryover.md)), grouped by the plan that should pick them up. The next plan lists the items it takes and marks them "done in Plan N".
 
