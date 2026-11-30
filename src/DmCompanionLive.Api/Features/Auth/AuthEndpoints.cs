@@ -31,7 +31,10 @@ public static class AuthEndpoints
         return app;
     }
 
-    /// <summary>Development and test sign-in. Never mapped in production.</summary>
+    /// <summary>
+    /// Sign-in without Google. Mapped only when <see cref="AuthSetup.IsDevLoginEnabled"/> is true:
+    /// keep it off on a public deployment unless it is meant to be a demo.
+    /// </summary>
     public static IEndpointRouteBuilder MapDevLogin(this IEndpointRouteBuilder app)
     {
         app.MapPost("/dev/login", DevLogin).ExcludeFromDescription();

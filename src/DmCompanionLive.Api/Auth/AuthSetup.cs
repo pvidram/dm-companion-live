@@ -15,6 +15,15 @@ public static class AuthSetup
     /// <summary>The DM (cookie) or a player (guest token): whoever may connect to a combat.</summary>
     public const string CombatPolicy = "CombatParticipant";
 
+    /// <summary>
+    /// Dev sign-in: always in Development and Testing; elsewhere only with <c>Auth:DevLogin:Enabled</c>
+    /// (the local Docker Compose run, or a public demo on purpose).
+    /// </summary>
+    public static bool IsDevLoginEnabled(IHostEnvironment environment, IConfiguration configuration) =>
+        environment.IsDevelopment()
+        || environment.IsEnvironment("Testing")
+        || configuration.GetValue<bool>("Auth:DevLogin:Enabled");
+
     public static bool IsGoogleConfigured(IConfiguration configuration) =>
         !string.IsNullOrEmpty(configuration["Authentication:Google:ClientId"])
         && !string.IsNullOrEmpty(configuration["Authentication:Google:ClientSecret"]);
