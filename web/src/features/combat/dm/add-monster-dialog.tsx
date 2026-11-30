@@ -32,6 +32,8 @@ const adHocDefaults: AdHocValues = { name: '', maxHp: 10, ac: 10, initiativeBonu
 interface TabProps {
   onPick: (source: MonsterSourceInput, label: string) => void;
   disabled: boolean;
+  /** A command is in flight or the connection is not live: free-text inputs lock too. */
+  pending: boolean;
 }
 
 export interface AddMonsterDialogProps {
@@ -69,6 +71,7 @@ export function AddMonsterDialog({ onAdd, pending }: AddMonsterDialogProps) {
   const tabProps: TabProps = {
     onPick: (source, label) => void add(source, label),
     disabled: pending || !countValid,
+    pending,
   };
 
   return (
@@ -288,7 +291,7 @@ function TemplatesTab({ onPick, disabled }: TabProps) {
   );
 }
 
-function AdHocTab({ onPick, disabled }: TabProps) {
+function AdHocTab({ onPick, disabled, pending }: TabProps) {
   const { t } = useTranslation();
   const id = useId();
   const form = useForm<AdHocValues>({ resolver: zodResolver(adHocSchema), defaultValues: adHocDefaults });
@@ -327,39 +330,41 @@ function AdHocTab({ onPick, disabled }: TabProps) {
       )}
       className="grid gap-3 sm:grid-cols-3"
     >
-      <div className="sm:col-span-3">
-        <Field id={`${id}-name`} label={t('monsters.templates.name')} error={errors.name?.message}>
-          <Input
-            id={`${id}-name`}
-            aria-invalid={Boolean(errors.name)}
-            aria-describedby={`${id}-name-error`}
-            {...form.register('name')}
-          />
-        </Field>
-      </div>
-      {number('maxHp')}
-      {number('ac')}
-      {number('initiativeBonus')}
-      <div className="sm:col-span-3">
-        <Field
-          id={`${id}-hpFormula`}
-          label={t('monsters.templates.hpFormula')}
-          hint={t('monsters.templates.hpFormulaHint')}
-          error={errors.hpFormula?.message}
-        >
-          <Input
+      <fieldset disabled={pending} className="contents">
+        <div className="sm:col-span-3">
+          <Field id={`${id}-name`} label={t('monsters.templates.name')} error={errors.name?.message}>
+            <Input
+              id={`${id}-name`}
+              aria-invalid={Boolean(errors.name)}
+              aria-describedby={`${id}-name-error`}
+              {...form.register('name')}
+            />
+          </Field>
+        </div>
+        {number('maxHp')}
+        {number('ac')}
+        {number('initiativeBonus')}
+        <div className="sm:col-span-3">
+          <Field
             id={`${id}-hpFormula`}
-            aria-invalid={Boolean(errors.hpFormula)}
-            aria-describedby={`${id}-hpFormula-error`}
-            {...form.register('hpFormula')}
-          />
-        </Field>
-      </div>
-      <div className="sm:col-span-3">
-        <Button type="submit" disabled={disabled}>
-          {t('addMonster.add')}
-        </Button>
-      </div>
+            label={t('monsters.templates.hpFormula')}
+            hint={t('monsters.templates.hpFormulaHint')}
+            error={errors.hpFormula?.message}
+          >
+            <Input
+              id={`${id}-hpFormula`}
+              aria-invalid={Boolean(errors.hpFormula)}
+              aria-describedby={`${id}-hpFormula-error`}
+              {...form.register('hpFormula')}
+            />
+          </Field>
+        </div>
+        <div className="sm:col-span-3">
+          <Button type="submit" disabled={disabled}>
+            {t('addMonster.add')}
+          </Button>
+        </div>
+      </fieldset>
     </form>
   );
 }

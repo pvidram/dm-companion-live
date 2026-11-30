@@ -171,6 +171,35 @@ describe('Add monster dialog', () => {
     expect(screen.queryByRole('button', { name: 'Add monster' })).not.toBeInTheDocument();
   });
 
+  it('disables the inputs and the Add buttons while a command is in flight', async () => {
+    const { hub, user } = openCombat();
+    let release: () => void = () => undefined;
+    hub.reply(
+      'AddMonster',
+      () =>
+        new Promise((resolve) => {
+          release = () => resolve(commandOk(6));
+        }),
+    );
+    const dialog = await openDialog(user);
+    await user.click(await within(dialog).findByRole('button', { name: 'Add Owlbear' }));
+
+    await waitFor(() => expect(within(dialog).getByLabelText('Count')).toBeDisabled());
+    expect(within(dialog).getByRole('button', { name: 'Add Owlbear' })).toBeDisabled();
+    await user.click(within(dialog).getByRole('tab', { name: 'Ad hoc' }));
+    const form = await within(dialog).findByRole('form', { name: 'Ad hoc' });
+    for (const label of ['Name', 'Max HP', 'AC', 'Initiative bonus']) {
+      expect(within(form).getByLabelText(label)).toBeDisabled();
+    }
+    expect(within(form).getByRole('button', { name: 'Add' })).toBeDisabled();
+
+    await act(async () => release());
+
+    await waitFor(() => expect(within(form).getByLabelText('Name')).toBeEnabled());
+    expect(within(dialog).getByLabelText('Count')).toBeEnabled();
+    expect(within(form).getByRole('button', { name: 'Add' })).toBeEnabled();
+  });
+
   it('is available in Spanish', async () => {
     await act(() => i18n.changeLanguage('es'));
     const { user } = openCombat();
