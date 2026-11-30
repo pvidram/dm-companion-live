@@ -13,3 +13,4 @@ These ADRs were written retroactively on 2026-11-30. The decisions were taken wh
 | [0005](0005-serve-the-spa-from-the-api-origin.md) | Serve the SPA from the API on the same origin | Accepted | No CORS; cookie stays `SameSite=Lax`. |
 | [0006](0006-antiforgery-as-a-global-middleware-for-dm-calls.md) | Validate antiforgery tokens in a global middleware for DM mutations | Accepted | Protected by default, explicit opt-outs. |
 | [0007](0007-pin-the-openapi-contract-and-generate-web-types.md) | Pin the OpenAPI document in the repo and generate the web types from it | Accepted | A contract test guards `web/openapi.json`. |
+| [0008](0008-data-protection-keys-in-postgresql.md) | Keep the Data Protection keys in PostgreSQL | Accepted | Cookies and guest tokens survive restarts and scale to zero. |
