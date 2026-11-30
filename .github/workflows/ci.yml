@@ -18,6 +18,7 @@ jobs:
         with:
           global-json-file: global.json
       - run: dotnet restore DmCompanionLive.slnx
+      - run: dotnet format DmCompanionLive.slnx --verify-no-changes --no-restore
       - run: dotnet build DmCompanionLive.slnx --no-restore -c Release
       - run: dotnet test DmCompanionLive.slnx --no-build -c Release --logger "trx" --results-directory TestResults
       - uses: actions/upload-artifact@v7
@@ -25,3 +26,28 @@ jobs:
         with:
           name: test-results
           path: TestResults
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - name: API types match openapi.json
+        run: |
+          pnpm api:types
+          git diff --exit-code -- src/shared/api/schema.d.ts
+      - run: pnpm test
+      - run: pnpm build
