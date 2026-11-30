@@ -42,7 +42,11 @@ public sealed class CombatHubCommandTests(PostgresFixture postgres) : IAsyncLife
         var dmUser = await postgres.Factory.CreateDmAsync();
         var template = await CreateTemplateAsync(dmUser.Http, new
         {
-            name = "Bandido veterano", maxHp = 100, ac = 14, initiativeBonus = 3, hpFormula = "4d8+12",
+            name = "Bandido veterano",
+            maxHp = 100,
+            ac = 14,
+            initiativeBonus = 3,
+            hpFormula = "4d8+12",
         });
         var session = await dmUser.Http.CreateSessionAsync("Lyra");
         var dm = await ConnectAsync(session.JoinCode, cookie: dmUser.Cookie);
