@@ -35,7 +35,7 @@ New packages (exact versions pinned in the plan): `@microsoft/signalr`, `qrcode.
 - **`hub/combat-store.ts`** — pure functions plus a minimal store read through `useSyncExternalStore`. State: `{ view: { role: 'dm', dm: DmView } | { role: 'player', player: PlayerView } | null, version, log, connection: 'connecting' | 'live' | 'reconnecting' | 'closed', error }`.
   - `applySnapshot` ignores a snapshot whose `version` is lower than the one held.
   - `appendLog` de-duplicates by `version`, keeps entries ordered by `version`, and keeps the latest 200.
-- **`hub/use-combat-hub.ts`** — the single owner of the connection per screen. On mount: connect, call `Join(code)`, store the snapshot and log. On reconnect: `GetSnapshot()`. Commands resolve to `{ ok: true } | { ok: false, errorCode }`; `Conflict` or any hub exception triggers a snapshot re-fetch. A connection closed for authentication sends the DM to `/` and a guest to `/join?code=` with a notice. A `pending` flag disables command buttons while a command is in flight.
+- **`hub/use-combat-hub.ts`** — the single owner of the connection per screen. On mount: connect, call `Join(code)`, store the snapshot and log. On reconnect: `Join(code)` again (the hub keeps the joined session and the SignalR groups per connection, so a reconnected connection must join again); `GetSnapshot()` is used after `Conflict` or a hub exception. Commands resolve to `{ ok: true } | { ok: false, errorCode }`; `Conflict` or any hub exception triggers a snapshot re-fetch. A connection closed for authentication sends the DM to `/` and a guest to `/join?code=` with a notice. A `pending` flag disables command buttons while a command is in flight.
 - **No optimistic updates.** The view changes only when the server's broadcast arrives; a `Conflict` re-fetches the snapshot and shows a toast. With one replica latency is low, and nothing ever needs rolling back.
 - **Guest identity.** `{ sessionId, guestId, name, token }` is stored in `localStorage` under `dmcl.guest.<code>` (every access wrapped in try/catch). `/play/:code` reuses it on reload; an invalid or expired token clears it and redirects to `/join?code=`.
 - **Errors.** Hub error codes (`NotYourCharacter`, `SessionEnded`, `Conflict`, …) go through the existing `errorMessageKey` and get EN/ES messages.
@@ -71,7 +71,7 @@ Desktop: three columns (initiative · combatant panel · log). Tablet and mobile
 
 **Frontend (Vitest, Testing Library, MSW):**
 - `combat-store`: stale snapshots ignored, log de-duplication and ordering, the 200-entry cap, connection-state transitions.
-- `useCombatHub` with a fake connection: snapshot applied from `Join`, `Conflict` re-fetches, reconnect calls `GetSnapshot`, an authentication close redirects by role.
+- `useCombatHub` with a fake connection: snapshot applied from `Join`, `Conflict` re-fetches, reconnect calls `Join(code)` again, an authentication close redirects by role.
 - DM screen (fake hub): initiative and current turn rendered, damage through `D`, `N` advances the turn, add monster from the SRD with the template note, rename, release claim.
 - Player: join (MSW) stores the token; claim; "Your turn!" banner; HP buttons; reload with the stored token; an invalid token goes back to `/join`; Spanish.
 - `formatLogEntry` for every event type, EN and ES.
