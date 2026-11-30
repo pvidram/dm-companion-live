@@ -2,6 +2,8 @@ import type { RouteObject } from 'react-router';
 import { LandingPage } from '@/features/auth/landing-page';
 import { RequireDm } from '@/features/auth/require-dm';
 import { CombatPage } from '@/features/combat/dm/combat-page';
+import { JoinPage } from '@/features/combat/player/join-page';
+import { PlayPage } from '@/features/combat/player/play-page';
 import { MonstersPage } from '@/features/monsters/monsters-page';
 import { TableDetailPage } from '@/features/tables/table-detail-page';
 import { TablesPage } from '@/features/tables/tables-page';
@@ -27,5 +29,8 @@ export const routes: RouteObject[] = [
       },
     ],
   },
+  // The player flow is public: guests have no DM session and use their own layout.
+  { path: '/join', element: <JoinPage /> },
+  { path: '/play/:code', element: <PlayPage /> },
   { path: '*', element: <NotFoundPage /> },
 ];
