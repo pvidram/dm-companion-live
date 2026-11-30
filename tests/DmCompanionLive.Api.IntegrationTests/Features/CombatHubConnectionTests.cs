@@ -4,6 +4,7 @@ using DmCompanionLive.Api.Features.Combat;
 using DmCompanionLive.Api.IntegrationTests.Infrastructure;
 using DmCompanionLive.Domain.Combat;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
@@ -143,7 +144,16 @@ public sealed class CombatHubConnectionTests(PostgresFixture postgres)
         var issuedEarlier = new FakeTimeProvider(DateTimeOffset.UtcNow - GuestTokens.Lifetime + TimeSpan.FromSeconds(10));
         var token = new GuestTokens(postgres.Factory.Services.GetRequiredService<IDataProtectionProvider>(), issuedEarlier)
             .Issue(new GuestTicket(session.SessionId, Guid.NewGuid(), "Ana"));
-        await using var hub = await postgres.Factory.ConnectAsync(guestToken: token);
+        // The keep-alive ping ends the current long poll, and the next poll would fail authentication on its
+        // own at ~15 s, closing the client. Pushing the ping out leaves CloseOnAuthenticationExpiration as
+        // the only thing that can close this connection within the wait.
+        await using var factory = postgres.Factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+            services.Configure<HubOptions>(options =>
+            {
+                options.KeepAliveInterval = TimeSpan.FromMinutes(2);
+                options.ClientTimeoutInterval = TimeSpan.FromMinutes(4);
+            })));
+        await using var hub = await factory.ConnectAsync(guestToken: token);
         var closed = new TaskCompletionSource();
         hub.Closed += _ =>
         {
@@ -153,7 +163,7 @@ public sealed class CombatHubConnectionTests(PostgresFixture postgres)
 
         (await hub.InvokeAsync<SnapshotResult>("Join", session.JoinCode)).Succeeded.Should().BeTrue();
 
-        // Sooner than the 15 s keep-alive ping would notice; generous margins keep a slow CI from failing.
+        // Within the client's 30 s server timeout, which no ping resets here.
         await closed.Task.WaitAsync(TimeSpan.FromSeconds(20));
         hub.State.Should().Be(HubConnectionState.Disconnected);
     }
