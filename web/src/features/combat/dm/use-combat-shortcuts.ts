@@ -16,7 +16,8 @@ export interface ShortcutOptions {
 export function useCombatShortcuts({ canAdvance, pending, onNextTurn }: ShortcutOptions): void {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) {
+      // A held key repeats: one press is one command (a turn advanced twice cannot be undone).
+      if (event.repeat || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) {
         return;
       }
 
