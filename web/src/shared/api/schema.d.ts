@@ -993,6 +993,7 @@ export interface components {
             isDefeated: boolean;
             /** Format: uuid */
             claimedBy?: null | string;
+            claimedByName?: null | string;
             /** Format: int32 */
             initiativeBonus: number;
             sourceKind: components["schemas"]["MonsterSourceKind"];
@@ -1156,6 +1157,7 @@ export interface components {
                     isDefeated: boolean;
                     /** Format: uuid */
                     claimedBy?: null | string;
+                    claimedByName?: null | string;
                     /** Format: int32 */
                     initiativeBonus: number;
                     /** @enum {unknown} */

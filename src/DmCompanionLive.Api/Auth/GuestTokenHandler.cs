@@ -22,11 +22,12 @@ public sealed class GuestTokenHandler(
             return Task.FromResult(AuthenticateResult.NoResult());
         }
 
-        if (tokens.Read(token) is not { } ticket)
+        if (tokens.Read(token) is not { } valid)
         {
             return Task.FromResult(AuthenticateResult.Fail("Invalid or expired guest token."));
         }
 
+        var ticket = valid.Ticket;
         var identity = new ClaimsIdentity(
             [
                 new Claim(AppClaims.Role, AppClaims.GuestRole),
@@ -35,7 +36,10 @@ public sealed class GuestTokenHandler(
                 new Claim(ClaimTypes.Name, ticket.Name),
             ],
             Scheme);
-        return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), Scheme)));
+        // The hub's CloseOnAuthenticationExpiration closes the connection at this moment.
+        var properties = new AuthenticationProperties { ExpiresUtc = valid.ExpiresUtc };
+        return Task.FromResult(AuthenticateResult.Success(
+            new AuthenticationTicket(new ClaimsPrincipal(identity), properties, Scheme)));
     }
 
     private static string? TokenFrom(HttpRequest request)

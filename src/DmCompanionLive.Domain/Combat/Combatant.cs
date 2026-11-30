@@ -25,6 +25,10 @@ public sealed class Combatant
     public MonsterSourceKind SourceKind { get; private set; }
     public string? SourceId { get; private set; }
     public Guid? ClaimedBy { get; private set; }
+
+    /// <summary>Display name of the player who claimed this character, for the DM's list.</summary>
+    public string? ClaimedByName { get; private set; }
+
     public int SortOrder { get; private set; }
 
     /// <summary>Round in which this combatant last began a turn; null before its first turn.</summary>
@@ -109,7 +113,19 @@ public sealed class Combatant
 
     internal void Reveal() => IsHidden = false;
 
-    internal void ClaimBy(Guid guestId) => ClaimedBy = guestId;
+    internal void ClaimBy(Guid guestId, string guestName)
+    {
+        ClaimedBy = guestId;
+        ClaimedByName = guestName;
+    }
+
+    internal void ReleaseClaim()
+    {
+        ClaimedBy = null;
+        ClaimedByName = null;
+    }
+
+    internal void Rename(string name) => Name = name;
 
     private static void Validate(string name, int maxHp, int ac)
     {

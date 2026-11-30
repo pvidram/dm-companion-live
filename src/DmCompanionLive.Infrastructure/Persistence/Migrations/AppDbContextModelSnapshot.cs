@@ -242,6 +242,10 @@ namespace DmCompanionLive.Infrastructure.Persistence.Migrations
                             b1.Property<Guid?>("ClaimedBy")
                                 .HasColumnType("uuid");
 
+                            b1.Property<string>("ClaimedByName")
+                                .HasMaxLength(40)
+                                .HasColumnType("character varying(40)");
+
                             b1.Property<int>("Conditions")
                                 .HasColumnType("integer");
 

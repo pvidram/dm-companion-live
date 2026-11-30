@@ -11,12 +11,15 @@ public sealed class GuestTokensTests
     private readonly IDataProtectionProvider _keys = new EphemeralDataProtectionProvider();
 
     [Fact]
-    public void An_issued_token_reads_back_the_same_ticket()
+    public void An_issued_token_reads_back_the_same_ticket_and_when_it_expires()
     {
         var tokens = new GuestTokens(_keys, _clock);
         var ticket = new GuestTicket(Guid.NewGuid(), Guid.NewGuid(), "Ana");
 
-        tokens.Read(tokens.Issue(ticket)).Should().Be(ticket);
+        var read = tokens.Read(tokens.Issue(ticket));
+
+        read.Should().Be(new ValidGuestToken(ticket, _clock.GetUtcNow() + GuestTokens.Lifetime));
+        read!.ExpiresUtc.Offset.Should().Be(TimeSpan.Zero);
     }
 
     [Fact]

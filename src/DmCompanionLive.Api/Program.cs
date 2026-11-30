@@ -101,7 +101,8 @@ app.MapJoinSession();
 app.MapSrd();
 app.MapFavorites();
 app.MapMonsterTemplates();
-app.MapHub<CombatHub>("/hubs/combat");
+// A guest connection closes when its token expires (and a DM's when the cookie does).
+app.MapHub<CombatHub>("/hubs/combat", options => options.CloseOnAuthenticationExpiration = true);
 app.MapSpaFallback();
 
 app.Run();

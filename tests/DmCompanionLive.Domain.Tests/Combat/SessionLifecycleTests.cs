@@ -29,6 +29,8 @@ public class SessionLifecycleTests
             ["Reveal"] = () => session.Reveal(Dm, lyra, Now),
             ["Remove"] = () => session.Remove(Dm, lyra, Now),
             ["End"] = () => session.End(Dm, Now),
+            ["RenameCombatant"] = () => session.RenameCombatant(Dm, lyra, "Lyra the Bold", Now),
+            ["ReleaseClaim"] = () => session.ReleaseClaim(Dm, lyra, Now),
         };
 
         foreach (var (name, command) in commands)
