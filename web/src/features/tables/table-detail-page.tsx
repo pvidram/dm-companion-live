@@ -3,7 +3,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
+import { useStartCombat } from '@/features/combat/api';
 import type { Character, TableDetail } from '@/shared/api/types';
 import { Button } from '@/shared/ui/button';
 import { ConfirmDialog } from '@/shared/ui/confirm-dialog';
@@ -56,6 +57,7 @@ function TableDetailView({ table }: { table: TableDetail }) {
         />
       </header>
       <ServerError error={remove.error} />
+      <CombatEntry table={table} />
       <RenameForm table={table} />
       <hr className="border-t-2 border-rule" />
       <h2 className="text-2xl text-primary">{t('tables.characters')}</h2>
@@ -76,6 +78,34 @@ function TableDetailView({ table }: { table: TableDetail }) {
         onSubmit={(values, reset) => add.mutate(values, { onSuccess: reset })}
       />
     </section>
+  );
+}
+
+/** "Start combat", or "Back to combat (CODE)" while the table has a live one. */
+function CombatEntry({ table }: { table: TableDetail }) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const start = useStartCombat(table.id);
+  // The server sends `null` when no combat is live (the generated type only says "optional").
+  const live = table.activeSession;
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      {live != null ? (
+        <Button asChild>
+          <Link to={`/combat/${live.code}`}>{t('dmCombat.backToCombat', { code: live.code })}</Link>
+        </Button>
+      ) : (
+        <Button
+          disabled={start.isPending}
+          onClick={() =>
+            start.mutate(undefined, { onSuccess: (created) => void navigate(`/combat/${created.joinCode}`) })
+          }
+        >
+          {t('dmCombat.startCombat')}
+        </Button>
+      )}
+      <ServerError error={start.error} />
+    </div>
   );
 }
 

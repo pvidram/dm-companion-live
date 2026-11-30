@@ -1,6 +1,7 @@
 import type { RouteObject } from 'react-router';
 import { LandingPage } from '@/features/auth/landing-page';
 import { RequireDm } from '@/features/auth/require-dm';
+import { CombatPage } from '@/features/combat/dm/combat-page';
 import { MonstersPage } from '@/features/monsters/monsters-page';
 import { TableDetailPage } from '@/features/tables/table-detail-page';
 import { TablesPage } from '@/features/tables/tables-page';
@@ -12,6 +13,8 @@ export const routes: RouteObject[] = [
   {
     element: <RequireDm />,
     children: [
+      // The combat screen uses the whole window: it has its own header instead of the app layout.
+      { path: '/combat/:code', element: <CombatPage /> },
       {
         element: <AppLayout />,
         children: [

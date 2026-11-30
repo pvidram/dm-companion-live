@@ -2,6 +2,8 @@ import { screen, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import type { TableDetail } from '@/shared/api/types';
+import { CODE, dmSnapshot, SESSION_ID } from '@/test/combat-fixtures';
+import { createFakeHub } from '@/test/fake-hub';
 import { problem, recordRequests } from '@/test/handlers';
 import { renderRoute } from '@/test/render';
 import { server } from '@/test/server';
@@ -155,5 +157,58 @@ describe('TableDetailPage', () => {
     );
 
     expect(screen.queryByText('Some value is not valid.')).not.toBeInTheDocument();
+  });
+
+  it('starts a combat for the table and opens its screen', async () => {
+    server.use(
+      http.get(`/api/tables/${id}`, () => HttpResponse.json(table)),
+      http.post(`/api/tables/${id}/sessions`, () =>
+        HttpResponse.json({ sessionId: SESSION_ID, joinCode: CODE }, { status: 201 }),
+      ),
+    );
+    const hub = createFakeHub();
+    hub.reply('Join', () => dmSnapshot());
+    const { user, router } = renderRoute(`/tables/${id}`, { connectionFactory: hub.factory });
+
+    await user.click(await screen.findByRole('button', { name: 'Start combat' }));
+
+    await expect.poll(() => router.state.location.pathname).toBe(`/combat/${CODE}`);
+    expect(await screen.findByRole('list', { name: 'Initiative order' })).toBeInTheDocument();
+  });
+
+  it('goes back to the live combat instead of offering to start another', async () => {
+    server.use(
+      http.get(`/api/tables/${id}`, () =>
+        HttpResponse.json({ ...table, activeSession: { code: CODE, status: 'Active' } }),
+      ),
+    );
+    const hub = createFakeHub();
+    hub.reply('Join', () => dmSnapshot());
+    const { user, router } = renderRoute(`/tables/${id}`, { connectionFactory: hub.factory });
+
+    const link = await screen.findByRole('link', { name: `Back to combat (${CODE})` });
+    expect(screen.queryByRole('button', { name: 'Start combat' })).not.toBeInTheDocument();
+    await user.click(link);
+
+    await expect.poll(() => router.state.location.pathname).toBe(`/combat/${CODE}`);
+  });
+
+  it('says so and switches to "Back to combat" when a combat was already started elsewhere', async () => {
+    let live = false;
+    server.use(
+      http.get(`/api/tables/${id}`, () =>
+        HttpResponse.json(live ? { ...table, activeSession: { code: CODE, status: 'Lobby' } } : table),
+      ),
+      http.post(`/api/tables/${id}/sessions`, () => {
+        live = true;
+        return problem(409, 'SessionAlreadyActive');
+      }),
+    );
+    const { user } = renderRoute(`/tables/${id}`);
+
+    await user.click(await screen.findByRole('button', { name: 'Start combat' }));
+
+    expect(await screen.findByText('This table already has a combat in progress.')).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: `Back to combat (${CODE})` })).toBeInTheDocument();
   });
 });
