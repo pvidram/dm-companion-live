@@ -8,6 +8,12 @@ The online, multi-user companion to [dm-companion](https://github.com/pvidram/dm
 
 ASP.NET Core 10 · EF Core + PostgreSQL · SignalR · React 19 + TypeScript (Vite, Tailwind, TanStack Query) · xUnit + Testcontainers.
 
+## Design and process
+
+- [Design specs and implementation plans](docs/superpowers): what was designed before each piece was built.
+- [Architecture decision records](docs/adr/README.md): the key decisions and their alternatives.
+- [CONTRIBUTING.md](CONTRIBUTING.md): the working method, commit conventions and tests.
+
 ## Run locally
 
 Requirements: .NET SDK from `global.json`, Docker, Node 24 and pnpm 11.
