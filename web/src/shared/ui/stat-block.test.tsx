@@ -27,4 +27,18 @@ describe('StatBlock', () => {
     expect(screen.getByRole('heading', { level: 3, name: 'Actions' })).toBeInTheDocument();
     expect(screen.getByText('Multiattack.')).toBeInTheDocument();
   });
+
+  it('names each block by its own heading, so several can share a page', () => {
+    render(
+      <>
+        <StatBlock name="Owlbear" subtitle="Large Monstrosity" ac={13} hpAverage={59} initiativeBonus={1} />
+        <StatBlock name="Goblin Warrior" subtitle="Small Fey" ac={15} hpAverage={10} initiativeBonus={2} />
+      </>,
+    );
+
+    expect(screen.getByRole('article', { name: 'Owlbear' })).toBeInTheDocument();
+    expect(screen.getByRole('article', { name: 'Goblin Warrior' })).toBeInTheDocument();
+    const ids = screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.id);
+    expect(new Set(ids).size).toBe(2);
+  });
 });

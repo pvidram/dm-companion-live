@@ -211,6 +211,25 @@ export const en = {
     log: 'Combat log',
     logEmpty: 'Nothing has happened yet.',
   },
+  addMonster: {
+    open: 'Add monster',
+    title: 'Add monsters',
+    description:
+      'Pick a monster from the SRD or from your templates, or describe one, and add it to the combat.',
+    tabs: { srd: 'SRD', templates: 'Templates', adhoc: 'Ad hoc' },
+    count: 'Count',
+    countInvalid: 'Use a number from 1 to 20.',
+    hp: 'Hit points',
+    hpAverage: 'Average',
+    hpRolled: 'Rolled',
+    hidden: 'Add hidden',
+    add: 'Add',
+    addNamed: 'Add {{name}}',
+    added: 'Added {{name}}',
+    templateNote:
+      'Templates are copied when you add them: editing a template later does not change monsters already in a combat.',
+    close: 'Done',
+  },
   validation: {
     name: 'The name must have 1 to 80 characters.',
     wholeNumber: 'Enter a whole number.',

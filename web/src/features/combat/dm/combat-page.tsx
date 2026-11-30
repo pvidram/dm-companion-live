@@ -8,6 +8,7 @@ import { useIsWide } from '@/features/combat/use-is-wide';
 import { tablesKey } from '@/features/tables/api';
 import { errorMessageKey } from '@/shared/api/errors';
 import { Button } from '@/shared/ui/button';
+import { AddMonsterDialog } from './add-monster-dialog';
 import { CombatLog } from './combat-log';
 import { CombatantPanel } from './combatant-panel';
 import { InitiativeList } from './initiative-list';
@@ -89,7 +90,13 @@ function CombatScreen({ code }: { code: string }) {
           </Button>
         </div>
       ) : null}
-      <TopBar view={dm} connection={state.connection} pending={busy} commands={commands} />
+      <TopBar
+        view={dm}
+        connection={state.connection}
+        pending={busy}
+        commands={commands}
+        extra={<AddMonsterDialog onAdd={commands.addMonster} pending={busy} />}
+      />
       {dm.status === 'Ended' ? (
         <p className="rounded-md border border-border bg-card p-3">{t('dmCombat.ended')}</p>
       ) : null}

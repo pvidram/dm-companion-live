@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { abilityModifier, formatBonus } from './stat-block-format';
 
@@ -43,14 +43,12 @@ export function StatBlock({
   actions,
 }: StatBlockProps) {
   const { t } = useTranslation();
+  const nameId = useId();
   return (
-    <article
-      aria-labelledby="stat-block-name"
-      className="rounded-md border border-border bg-card p-4 shadow-sm"
-    >
+    <article aria-labelledby={nameId} className="rounded-md border border-border bg-card p-4 shadow-sm">
       <header className="flex items-start justify-between gap-2">
         <div>
-          <h2 id="stat-block-name" className="text-2xl text-primary">
+          <h2 id={nameId} className="text-2xl text-primary">
             {name}
           </h2>
           <p className="text-sm italic text-muted-foreground">{subtitle}</p>
