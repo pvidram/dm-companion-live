@@ -15,5 +15,19 @@ services:
       interval: 5s
       retries: 10
 
+  app:
+    profiles: [app]
+    build: .
+    image: dm-companion-live:local
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      ConnectionStrings__Postgres: "Host=db;Port=5432;Database=dmcompanionlive;Username=dmcl;Password=dmcl"
+      Database__MigrateOnStartup: "true"
+      Auth__DevLogin__Enabled: "true"
+
 volumes:
   db-data:
